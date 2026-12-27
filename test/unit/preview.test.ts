@@ -150,6 +150,12 @@ describe('match preset (FR-006)', () => {
       'value.dropped participants',
       'value.dropped stats',
     ]);
+    expect(codes(preview({ ...SOLO, participants: many.slice(0, 10), stats: many.slice(0, 12) }))).toEqual(
+      [],
+    );
+    expect(codes(preview({ ...SOLO, participants: many.slice(0, 11), stats: many.slice(0, 12) }))).toEqual([
+      'value.dropped participants',
+    ]);
   });
 });
 

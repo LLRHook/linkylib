@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { cardLinkAllowed, evaluate, readableBytes } from '../../src/check/evaluate.ts';
+import { cardLinkAllowed, evaluate, readableBytes, resolveAddress } from '../../src/check/evaluate.ts';
 import { readTags } from '../../src/check/html.ts';
 import { measure } from '../../src/check/picture.ts';
 import type { PageFacts, PictureFacts } from '../../src/check/types.ts';
@@ -74,7 +74,9 @@ describe('answer', () => {
     const bare = { requestedUrl: PAGE, finalUrl: PAGE };
     const now = new Date(0);
     expect(codes(evaluate({ ...bare, tooManyRedirects: true }, now))).toEqual(['discord.redirects']);
-    expect(codes(evaluate({ ...bare, timedOut: true }, now))).toEqual(['discord.time']);
+    const late = evaluate({ ...bare, timedOut: true }, now);
+    expect(codes(late)).toEqual(['discord.time']);
+    expect(late.platforms.slack).toEqual({ state: 'notChecked', reason: 'the page did not answer in time' });
   });
 
   test('what is not known is not called ok', () => {
@@ -217,6 +219,17 @@ describe('pictures', () => {
     const data = readFileSync(new URL(`../fixtures/p.${ending}`, import.meta.url));
     expect(measure(data)).toMatchObject({ width: 64, height: 48 });
     expect(['heif', type]).toContain(measure(data).type);
+  });
+
+  test('only web addresses are loaded', () => {
+    expect(resolveAddress('/a.png', PAGE)).toBe(new URL('/a.png', PAGE).href);
+    for (const address of [
+      'file:///etc/passwd',
+      'data:image/png;base64,AA',
+      'ftp://a.example/a.png',
+      'http://',
+    ])
+      expect(resolveAddress(address, PAGE), address).toBeUndefined();
   });
 
   test('other files are not pictures', () => {
