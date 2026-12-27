@@ -131,7 +131,7 @@ The system shall turn one PreviewInput object into one PreviewOutput through a s
 - Source: User idea message, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: library API — `preview()`
 - Acceptance:
   - Given a valid match input, when `preview()` runs, then the output holds the tag list, the HTML string, the Discord card and an empty issue list.
@@ -146,7 +146,7 @@ The system shall fill each field that an input omits from the SiteDefaults given
 - Source: User idea message, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: library API — `createLinky()`
 - Acceptance:
   - Given defaults with a site name, when an input has none, then the output uses the default site name.
@@ -161,7 +161,7 @@ The system shall report each content problem as an Issue in the output instead o
 - Source: Proposed default (ADR-005)
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: library API — `issues` list
 - Acceptance:
   - Given an input without an image, when `preview()` runs, then it returns HTML plus a `warning` issue naming the image.
@@ -191,7 +191,7 @@ The system shall build a description from the details of the content kind when t
 - Source: Proposed default (derived from the WhatsApp rule)
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Partial
 - UI: library API — output tags
 - Acceptance:
   - Given a match input without a description, when `preview()` runs, then `og:description` states the status plus the first two stats.
@@ -208,7 +208,7 @@ The system shall provide a `match` preset for the result of a game or match.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: library API — `kind: "match"`
 - Acceptance:
   - Given two participants with scores and no title, when `preview()` runs, then the title is `<A> <score>–<score> <B>`.
@@ -302,7 +302,7 @@ The system shall build every preset card in the part order header, title, text, 
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: Discord — message card
 - Acceptance:
   - Given any preset with all fields filled, when the card is built, then the parts appear in that order inside one container.
@@ -317,7 +317,7 @@ The system shall shorten a card that exceeds the Discord limits in the fixed ord
 - Source: Proposed default (derived from the Discord rule)
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: Discord — message card
 - Acceptance:
   - Given a 5,000-character description, when the card is built, then the payload is at most 3,000 bytes and still holds the title and link.
@@ -332,7 +332,7 @@ The system shall leave the card out when the payload still breaks a Discord rule
 - Source: Proposed default (derived from the Discord rule)
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: Discord — standard preview
 - Acceptance:
   - Given a title that alone exceeds the limit, when `preview()` runs, then the HTML holds the standard tags, no card, and an `error` issue.
@@ -346,7 +346,7 @@ The system shall escape Discord formatting characters in every text field that c
 - Source: Proposed default (derived from the Discord rule)
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: Discord — message card
 - Acceptance:
   - Given the title `**x** <@1> [a](b)`, when the card is built, then Discord formatting in it is escaped.
@@ -379,7 +379,7 @@ The system shall write the standard tag set of ENT-008 for every preview that ha
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: chat apps — standard preview
 - Acceptance:
   - Given a full input, when `preview()` runs, then `og:title`, `og:description`, `og:url`, `og:type`, `og:site_name`, `og:image` with its size plus alt text, and `twitter:card` are present once each.
@@ -394,7 +394,7 @@ The system shall keep every tag value inside the hard limits of the standard Dis
 - Source: Proposed default (derived from the Discord rule)
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: chat apps — standard preview
 - Acceptance:
   - Given a site name of 300 characters, when tags are written, then it is cut to 256.
@@ -410,7 +410,7 @@ The system shall choose `summary_large_image` for wide pictures, or `summary` fo
 - Source: Proposed default (TBD-012)
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Partial
 - UI: chat apps — standard preview
 - Acceptance:
   - Given an image with width ÷ height of 1.5 or more, when tags are written, then `twitter:card` is `summary_large_image`.
@@ -426,7 +426,7 @@ The system shall write `og:url` without its fragment or known tracking parameter
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: none (system-only)
 - Acceptance:
   - Given `https://a.example/x?id=1&utm_source=y#z`, when tags are written, then `og:url` is `https://a.example/x?id=1`.
@@ -504,7 +504,7 @@ The system shall return the preview as an HTML string that can be placed in `<he
 - Source: User idea message, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: library API — `html`
 - Acceptance:
   - Given any input, when `html` is parsed by an HTML parser inside `<head>`, then no element closes the head early.
@@ -518,7 +518,7 @@ The system shall return the same preview as a list of plain tag objects.
 - Source: User idea message, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: library API — `tags`
 - Acceptance:
   - Given any output, when `tags` is serialized by the library, then the result equals `html`.
@@ -589,7 +589,7 @@ The documentation shall explain how an iOS, Android or cross-platform app shares
 - Source: Approved scope, 2026-12-27
 - Verification: Inspection
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: documentation — Mobile apps
 - Acceptance:
   - Given the guide, when read, then it has one share example each for iOS and Android, and states that an app without a web page for the content cannot get a preview.
@@ -605,7 +605,7 @@ The system shall provide a `check <url>` command that tests the page against the
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: command line — `linkylib check`
 - Acceptance:
   - Given a correct page, when `check` runs, then each platform with rules shows `ok`.
@@ -620,7 +620,7 @@ Each finding shall show the affected app, the measured value, the limit, one fix
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: command line — finding rows
 - Acceptance:
   - Given a 1.2 MB image, when `check` runs, then the WhatsApp finding shows `1.2 MB`, `limit 600 KB`, a fix, and the WhatsApp documentation link.
@@ -635,7 +635,7 @@ The system shall report an `error` when the HTML sent by the server has no `og:t
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: command line — finding rows
 - Acceptance:
   - Given a page that adds its tags with JavaScript, when `check` runs, then the finding says that the server HTML has no preview tags and that tags added in the browser are not seen.
@@ -649,7 +649,7 @@ The system shall measure the type, byte size and pixel size of every preview pic
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: command line — finding rows
 - Acceptance:
   - Given png, jpeg, gif, webp and avif files, when measured, then the sizes match the known fixtures.
@@ -664,7 +664,7 @@ The checker shall mark a platform without published rules as `not checked`.
 - Source: Proposed default (derived from the output-claim rules)
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: command line — platform rows
 - Acceptance:
   - Given any page, when `check` runs, then a platform with no rule in ENT-012 shows `not checked`.
@@ -679,7 +679,7 @@ The `check` command shall exit with 0 for no errors, 1 for at least one error, o
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - UI: command line — exit code
 - Acceptance:
   - Given only warnings, when `check` ends, then the code is 0, or 1 with `--strict`.
@@ -785,7 +785,7 @@ The project shall publish one demo page per finished preset at a public address.
 - Source: Approved scope, 2026-12-27
 - Verification: Demonstration
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Partial
 - UI: web — demo pages
 - Acceptance:
   - Given the match demo link, when posted in Discord, WhatsApp, Messages and Slack, then each shows title, text and picture, and Discord shows the card.
@@ -838,7 +838,7 @@ The `check` command shall end within 15 s.
 - Verification: Test
 - Measure: wall time against a server that never answers; page plus pictures share one 10 s budget
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - Traces: CMP-007
 
 ### 3.3 Usability requirements
@@ -875,7 +875,7 @@ The card shall be written as an inline `discord:component-embed` JSON script tha
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - Traces: ENT-009, CMP-003
 
 #### IR-002 — Standard tags
@@ -886,7 +886,7 @@ Standard tags shall use `property` for `og:` names, or `name` for `twitter:` and
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - Traces: ENT-008, CMP-004
 
 #### IR-003 — Command line
@@ -897,7 +897,7 @@ The commands shall follow API-005 plus API-006.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Partial
 - Traces: API-005, API-006, CMP-008
 
 #### IR-004 — Input schema
@@ -930,7 +930,7 @@ The release shall support Node 22, 24 and 26, Bun, Deno, Cloudflare Workers, plu
 - Source: Proposed default (TBD-010)
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Partial
 - Traces: API-001, CMP-011
 
 ### 3.5 Logical database requirements
@@ -945,7 +945,7 @@ Preview tags shall be produced where the HTML is produced (server or build), nev
 - Source: Approved scope, 2026-12-27
 - Verification: Inspection
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - Traces: CMP-005
 
 #### CON-002 — Same page for everyone
@@ -956,7 +956,7 @@ The library shall not vary its output by requesting app.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - Traces: CMP-001
 
 #### CON-003 — No share-target detection
@@ -967,7 +967,7 @@ The library shall not claim to know which app the user picked in a browser share
 - Source: Approved scope, 2026-12-27
 - Verification: Inspection
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - Traces: CMP-009
 
 #### CON-004 — No hosted service
@@ -978,7 +978,7 @@ The first release shall need no server run by the project, at 0 USD per month.
 - Source: Approved scope, 2026-12-27
 - Verification: Inspection
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - Traces: CMP-012
 
 #### CON-005 — Separate product
@@ -989,7 +989,7 @@ The library shall live in its own repository without importing Linky code.
 - Source: Approved scope, 2026-12-27
 - Verification: Inspection
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - Traces: CMP-012
 
 #### CON-006 — Free licence
@@ -1000,7 +1000,7 @@ The package shall be published under a permissive open-source licence.
 - Source: User idea message, 2026-12-27
 - Verification: Inspection
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - Traces: CMP-012
 
 #### CON-007 — TypeScript
@@ -1011,7 +1011,7 @@ The library shall be written in TypeScript as one npm package.
 - Source: Approved scope, 2026-12-27
 - Verification: Inspection
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - Traces: CMP-001
 
 ### 3.7 Software system attributes
@@ -1025,7 +1025,7 @@ Every card that the presets write shall satisfy all Discord card rules in ENT-01
 - Verification: Test
 - Measure: 0 invalid cards in 10,000 generated inputs per kind, judged by the rule table and by `discord-component-embed` as a second opinion
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - Traces: CMP-003
 
 #### 3.7.2 Availability
@@ -1041,7 +1041,7 @@ Input text shall never create an element, attribute or script outside its own ta
 - Verification: Test
 - Measure: 0 escapes in 10,000 generated inputs plus the fixed cases `</script>`, `"><img onerror=…>`, `<!--` and U+2028
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - Traces: CMP-005
 
 #### NFR-009 — Security: safe links
@@ -1053,7 +1053,7 @@ Output links shall use the http or https scheme only.
 - Verification: Test
 - Measure: every URL field rejects other schemes, embedded credentials and control characters
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - Traces: CMP-001
 
 #### NFR-010 — Security: bounded fetch
@@ -1065,7 +1065,7 @@ The `check` command shall read at most 5 MB per page, 10 MB per picture, and fol
 - Verification: Test
 - Measure: a server that sends endless data or redirects ends with a finding, inside the NFR-004 time
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - Traces: CMP-007
 
 #### NFR-011 — Security: supply chain
@@ -1077,7 +1077,7 @@ The published package shall have no runtime dependencies.
 - Verification: Inspection
 - Measure: `dependencies` is empty; React and Next.js are optional peers; each release is published from CI with npm provenance; bundled parts are listed with their licences
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Partial
 - Traces: CMP-012
 
 #### 3.7.4 Maintainability
@@ -1088,9 +1088,9 @@ Every platform rule shall have been compared with its source within the last 90 
 - Rationale: Discord states that its format may change.
 - Source: Approved scope, 2026-12-27
 - Verification: Inspection
-- Measure: `verifiedOn` ≤ 90 days old for each ENT-012 row; a weekly job opens one issue when a source page changes
+- Measure: `verifiedOn` ≤ 90 days old for each ENT-012 row; a weekly job opens one issue when the wording of a rule is gone from its source page
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Partial
 - Traces: CMP-006, CMP-012
 
 #### NFR-013 — Maintainability: tests
@@ -1115,7 +1115,7 @@ The core shall run unchanged on every runtime listed in IR-006.
 - Verification: Test
 - Measure: the same golden files pass on each runtime in CI; the core imports nothing from `node:`
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Partial
 - Traces: CMP-001
 
 #### NFR-015 — Portability: module formats
@@ -1127,7 +1127,7 @@ The package shall load with `import` as well as with `require` on supported Node
 - Verification: Test
 - Measure: `publint` plus `@arethetypeswrong/cli` report 0 problems; both load tests pass
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Partial
 - Traces: CMP-012
 
 #### 3.7.6 Privacy and compliance
@@ -1140,7 +1140,7 @@ The core and the share helper shall make no network request.
 - Verification: Test
 - Measure: tests fail on any `fetch` or socket use; `check` contacts only the given URL and its pictures
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - Traces: CMP-001, CMP-009
 
 #### 3.7.7 Observability
@@ -1153,7 +1153,7 @@ Every issue and finding shall carry a stable code from DATA_CONTRACTS §5.
 - Verification: Test
 - Measure: a snapshot test fails when a code is renamed or removed without a major version
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Verified
 - Traces: CMP-006
 
 ### 3.8 Supporting information
@@ -1257,98 +1257,98 @@ Telegram    not checked (no published rules)
 ### 5.1 Traceability matrix
 | Req | Priority | Delivery | Entities | APIs / Events | Components | Verification |
 |---|---|---|---|---|---|---|
-| FR-001 | Must | Not started | ENT-001, ENT-007 | API-001 | CMP-001 | Test |
-| FR-002 | Must | Not started | ENT-001, ENT-006 | API-002 | CMP-001 | Test |
-| FR-003 | Must | Not started | ENT-007, ENT-010 | API-001 | CMP-001 | Test |
+| FR-001 | Must | Verified | ENT-001, ENT-007 | API-001 | CMP-001 | Test |
+| FR-002 | Must | Verified | ENT-001, ENT-006 | API-002 | CMP-001 | Test |
+| FR-003 | Must | Verified | ENT-007, ENT-010 | API-001 | CMP-001 | Test |
 | FR-004 | Should | Not started | ENT-006, ENT-010 | API-002 | CMP-001 | Test |
-| FR-005 | Must | Not started | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
-| FR-006 | Must | Not started | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
+| FR-005 | Must | Partial | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
+| FR-006 | Must | Verified | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
 | FR-007 | Must | Not started | ENT-001, ENT-003, ENT-005 | API-001 | CMP-002 | Test |
 | FR-008 | Must | Not started | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
 | FR-009 | Must | Not started | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
 | FR-010 | Must | Not started | ENT-001, ENT-002, ENT-005 | API-001 | CMP-002 | Test |
 | FR-011 | Must | Not started | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
-| FR-012 | Must | Not started | ENT-009 | API-001 | CMP-003 | Test |
-| FR-013 | Must | Not started | ENT-009, ENT-010 | API-001 | CMP-003 | Test |
-| FR-014 | Must | Not started | ENT-009, ENT-010 | API-001 | CMP-003 | Test |
-| FR-015 | Must | Not started | ENT-001, ENT-009 | API-001 | CMP-003 | Test |
+| FR-012 | Must | Verified | ENT-009 | API-001 | CMP-003 | Test |
+| FR-013 | Must | Verified | ENT-009, ENT-010 | API-001 | CMP-003 | Test |
+| FR-014 | Must | Verified | ENT-009, ENT-010 | API-001 | CMP-003 | Test |
+| FR-015 | Must | Verified | ENT-001, ENT-009 | API-001 | CMP-003 | Test |
 | FR-016 | Should | Not started | ENT-004, ENT-009 | API-001 | CMP-003 | Test |
-| FR-017 | Must | Not started | ENT-008 | API-001 | CMP-004 | Test |
-| FR-018 | Must | Not started | ENT-008, ENT-010 | API-001 | CMP-004 | Test |
-| FR-019 | Must | Not started | ENT-002, ENT-008 | API-001 | CMP-004 | Test |
-| FR-020 | Must | Not started | ENT-008 | API-001 | CMP-004 | Test |
+| FR-017 | Must | Verified | ENT-008 | API-001 | CMP-004 | Test |
+| FR-018 | Must | Verified | ENT-008, ENT-010 | API-001 | CMP-004 | Test |
+| FR-019 | Must | Partial | ENT-002, ENT-008 | API-001 | CMP-004 | Test |
+| FR-020 | Must | Verified | ENT-008 | API-001 | CMP-004 | Test |
 | FR-021 | Should | Not started | ENT-002, ENT-008 | API-001 | CMP-004 | Test |
 | FR-022 | Should | Not started | ENT-006, ENT-009 | API-001 | CMP-003 | Test |
 | FR-023 | Should | Not started | ENT-006 | API-002 | CMP-002 | Test |
 | FR-024 | Could | Not started | ENT-009 | API-001 | CMP-003 | Test |
-| FR-025 | Must | Not started | ENT-007 | API-001 | CMP-005 | Test |
-| FR-026 | Must | Not started | ENT-007, ENT-008 | API-001, API-003 | CMP-005 | Test |
+| FR-025 | Must | Verified | ENT-007 | API-001 | CMP-005 | Test |
+| FR-026 | Must | Verified | ENT-007, ENT-008 | API-001, API-003 | CMP-005 | Test |
 | FR-027 | Should | Not started | ENT-007 | API-008 | CMP-010 | Test |
 | FR-028 | Should | Not started | ENT-007 | API-009 | CMP-010 | Test |
 | FR-029 | Should | Not started | ENT-001 | API-006 | CMP-008 | Test |
 | FR-030 | Should | Not started | — | API-005 | CMP-011 | Test |
-| FR-031 | Must | Not started | — | — | CMP-011 | Inspection |
-| FR-032 | Must | Not started | ENT-011 | API-005 | CMP-007, CMP-008 | Test |
-| FR-033 | Must | Not started | ENT-010, ENT-012 | API-005 | CMP-006, CMP-007 | Test |
-| FR-034 | Must | Not started | ENT-010 | API-005 | CMP-007 | Test |
-| FR-035 | Must | Not started | ENT-002, ENT-010 | API-005 | CMP-007 | Test |
-| FR-036 | Must | Not started | ENT-011, ENT-012 | API-005 | CMP-007 | Test |
-| FR-037 | Must | Not started | ENT-011 | API-005 | CMP-008 | Test |
+| FR-031 | Must | Verified | — | — | CMP-011 | Inspection |
+| FR-032 | Must | Verified | ENT-011 | API-005 | CMP-007, CMP-008 | Test |
+| FR-033 | Must | Verified | ENT-010, ENT-012 | API-005 | CMP-006, CMP-007 | Test |
+| FR-034 | Must | Verified | ENT-010 | API-005 | CMP-007 | Test |
+| FR-035 | Must | Verified | ENT-002, ENT-010 | API-005 | CMP-007 | Test |
+| FR-036 | Must | Verified | ENT-011, ENT-012 | API-005 | CMP-007 | Test |
+| FR-037 | Must | Verified | ENT-011 | API-005 | CMP-008 | Test |
 | FR-038 | Should | Not started | ENT-011 | API-005 | CMP-008 | Test |
 | FR-039 | Should | Not started | ENT-011 | API-005 | CMP-008 | Test |
 | FR-040 | Should | Not started | ENT-011 | API-004 | CMP-007 | Test |
 | FR-041 | Should | Not started | ENT-013 | API-007 | CMP-009 | Test |
 | FR-042 | Should | Not started | ENT-013 | API-007 | CMP-009 | Test |
 | FR-043 | Should | Not started | ENT-013 | API-007 | CMP-009 | Test |
-| FR-044 | Must | Not started | — | API-001 | CMP-011 | Demonstration |
+| FR-044 | Must | Partial | — | API-001 | CMP-011 | Demonstration |
 | NFR-001 | Should | Not started | — | — | CMP-001 | Test |
 | NFR-002 | Should | Not started | — | — | CMP-001 | Test |
 | NFR-003 | Should | Not started | — | — | CMP-009 | Test |
-| NFR-004 | Should | Not started | — | — | CMP-007 | Test |
+| NFR-004 | Should | Verified | — | — | CMP-007 | Test |
 | NFR-005 | Must | Not started | — | — | CMP-011 | Demonstration |
 | NFR-006 | Must | Not started | — | — | CMP-009, CMP-011 | Test |
-| NFR-007 | Must | Not started | — | — | CMP-003 | Test |
-| NFR-008 | Must | Not started | — | — | CMP-005 | Test |
-| NFR-009 | Must | Not started | — | — | CMP-001 | Test |
-| NFR-010 | Must | Not started | — | — | CMP-007 | Test |
-| NFR-011 | Must | Not started | — | — | CMP-012 | Inspection |
-| NFR-012 | Must | Not started | — | — | CMP-006, CMP-012 | Inspection |
+| NFR-007 | Must | Verified | — | — | CMP-003 | Test |
+| NFR-008 | Must | Verified | — | — | CMP-005 | Test |
+| NFR-009 | Must | Verified | — | — | CMP-001 | Test |
+| NFR-010 | Must | Verified | — | — | CMP-007 | Test |
+| NFR-011 | Must | Partial | — | — | CMP-012 | Inspection |
+| NFR-012 | Must | Partial | — | — | CMP-006, CMP-012 | Inspection |
 | NFR-013 | Should | Not started | — | — | CMP-012 | Test |
-| NFR-014 | Must | Not started | — | — | CMP-001 | Test |
-| NFR-015 | Must | Not started | — | — | CMP-012 | Test |
-| NFR-016 | Must | Not started | — | — | CMP-001, CMP-009 | Test |
-| NFR-017 | Must | Not started | — | — | CMP-006 | Test |
-| IR-001 | Must | Not started | ENT-009 | — | CMP-003 | Test |
-| IR-002 | Must | Not started | ENT-008 | — | CMP-004 | Test |
-| IR-003 | Must | Not started | — | API-005, API-006 | CMP-008 | Test |
+| NFR-014 | Must | Partial | — | — | CMP-001 | Test |
+| NFR-015 | Must | Partial | — | — | CMP-012 | Test |
+| NFR-016 | Must | Verified | — | — | CMP-001, CMP-009 | Test |
+| NFR-017 | Must | Verified | — | — | CMP-006 | Test |
+| IR-001 | Must | Verified | ENT-009 | — | CMP-003 | Test |
+| IR-002 | Must | Verified | ENT-008 | — | CMP-004 | Test |
+| IR-003 | Must | Partial | — | API-005, API-006 | CMP-008 | Test |
 | IR-004 | Should | Not started | ENT-001 | API-010 | CMP-001 | Test |
 | IR-005 | Should | Not started | — | API-007 | CMP-009 | Test |
-| IR-006 | Must | Not started | — | API-001 | CMP-011 | Test |
-| CON-001 | Must | Not started | — | — | CMP-005 | Inspection |
-| CON-002 | Must | Not started | — | — | CMP-001 | Test |
-| CON-003 | Must | Not started | — | — | CMP-009 | Inspection |
-| CON-004 | Must | Not started | — | — | CMP-012 | Inspection |
-| CON-005 | Must | Not started | — | — | CMP-012 | Inspection |
-| CON-006 | Must | Not started | — | — | CMP-012 | Inspection |
-| CON-007 | Must | Not started | — | — | CMP-001 | Inspection |
+| IR-006 | Must | Partial | — | API-001 | CMP-011 | Test |
+| CON-001 | Must | Verified | — | — | CMP-005 | Inspection |
+| CON-002 | Must | Verified | — | — | CMP-001 | Test |
+| CON-003 | Must | Implemented | — | — | CMP-009 | Inspection |
+| CON-004 | Must | Implemented | — | — | CMP-012 | Inspection |
+| CON-005 | Must | Implemented | — | — | CMP-012 | Inspection |
+| CON-006 | Must | Implemented | — | — | CMP-012 | Inspection |
+| CON-007 | Must | Verified | — | — | CMP-001 | Inspection |
 
 ### 5.2 Open issues (TBD)
 | TBD | Question | Assumption used | Affects | Owner |
 |---|---|---|---|---|
-| TBD-001 | Which licence? | MIT | CON-006 | Owner |
+| TBD-001 | Which licence? | Resolved rev 2: MIT | CON-006 | Owner |
 | TBD-002 | Final name and home? | npm name `linkylib` (free on 2026-12-27, not reserved), public repository on the owner's personal GitHub account | CON-005, all docs | Owner |
-| TBD-003 | Write our own Discord encoder or build on `discord-component-embed`? | Own encoder (ADR-003) | FR-012 to FR-016, NFR-011 | Owner |
+| TBD-003 | Write our own Discord encoder or build on `discord-component-embed`? | Resolved rev 2: own encoder (ADR-003), `discord-component-embed` in tests only | FR-012 to FR-016, NFR-011 | Owner |
 | TBD-004 | Are the proposed numbers right (2 ms, 12 KB, 2 KB, 15 s, 10 minutes, 90 % branches, fetch limits)? | Values as written; re-measure after the pilot | NFR-001 to NFR-005, NFR-010, NFR-013 | Owner |
 | TBD-005 | Do Discord time codes (`<t:…:d>`) show in component embeds? | Unverified: use a plain-text date until the pilot has tested it | FR-007, FR-009, FR-012 | Builder |
 | TBD-006 | Does Slack show the extra rows `twitter:label1` and `twitter:data1` for every site? | Sources disagree: not written in 1.0 | FR-017 | Builder |
 | TBD-007 | What are the exact rules of X, Telegram, Signal and Teams? | Standard tags only; checker says `not checked` | FR-017, FR-036 | Builder |
 | TBD-008 | Where do the demo pages live? | GitHub Pages of the repository, free | FR-044, CON-004 | Owner |
-| TBD-009 | Which outside site first, and by when? | One site not run by the owner, within 90 days of 0.1; without it, 1.0 is reconsidered | §1.8 | Owner |
+| TBD-009 | Which outside site first, and by when? | Resolved rev 2: one site not run by the owner within 90 days of 0.1, or 1.0 is reconsidered | §1.8 | Owner |
 | TBD-010 | Which languages follow JavaScript? | `render` command plus JSON Schema first; then Python, then PHP, on request | FR-029, IR-004, IR-006 | Owner |
 | TBD-011 | Built-in languages for labels? | English, with replaceable labels | FR-023 | Owner |
 | TBD-012 | At which picture shape does the large layout start? | Width ÷ height ≥ 1.5 | FR-019 | Builder |
 | TBD-013 | Which parameters count as tracking? | `utm_*`, `fbclid`, `gclid`, `igshid`, `mc_cid`, `mc_eid`; sites can extend the list | FR-020, FR-041 | Builder |
-| TBD-014 | Who posts the demo links in the real apps? | The owner, with their own accounts, before each minor release | FR-044 | Owner |
+| TBD-014 | Who posts the demo links in the real apps? | Resolved rev 2: the owner, with their own accounts, before each minor release | FR-044 | Owner |
 
 ### 5.3 Acronyms, abbreviations, and definitions
 | Term | Definition |

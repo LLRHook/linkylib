@@ -77,13 +77,13 @@ flowchart TB
 Boundary rule: CMP-001 to CMP-006 import nothing from `node:` or the browser. Only CMP-008 opens network connections. CI enforces both.
 
 ### 4.1 Stack decision
-Decided by: ADR-001 (Proposed) · Layout: single tier at `.` · Root runner: none (npm scripts) · Checked: 2026-12-27
+Decided by: ADR-001 (Accepted) · Layout: single tier at `.` · Root runner: none (npm scripts) · Checked: 2026-12-27
 
 | Tier | Path | CMP | Kind | Language | Framework | Build / package manager | Test layers (runner) | Lint / format / type | Data stores | Run shape |
 |---|---|---|---|---|---|---|---|---|---|---|
 | package | . | CMP-001 to CMP-012 | library + CLI | TypeScript 7.1 | none | tsdown 0.23 / npm on Node 26 LTS | unit, golden, property (Vitest 5.1, fast-check 5.0); integration (Vitest against a local HTTP server and built examples); browser (Vitest browser mode with Playwright); a11y (axe) | Biome 2.6; `tsc`; publint 0.3; `@arethetypeswrong/cli` 0.18 | none | imported, or `npx linkylib` |
 
-Peer ranges agree: tsdown 0.23 accepts TypeScript 7 and publint 0.3. Local development also works on Node 24 (24.11 or newer, needed by tsdown). The second-opinion card test (ADR-003) needs Node 24.22 or 26.12, so it runs in CI and is skipped with a notice on older versions.
+Peer ranges agree: tsdown 0.23 accepts TypeScript 7 and publint 0.3. Local development also works on Node 24 (24.11 or newer, needed by tsdown). The second-opinion card test (ADR-003) names Node 24.22 or 26.12 as its minimum but also runs on 24.15, so it is never skipped.
 
 Entry points: `linkylib` (core), `linkylib/check`, `linkylib/share`, `linkylib/react`, `linkylib/next`, `linkylib/schema`, command `linkylib`.
 
@@ -185,7 +185,7 @@ There is no server, database, tenancy or scaling unit of our own. Expected run c
 - Publishing: from CI with npm trusted publishing and provenance; no long-lived npm token.
 
 ### 7.2 Observability (logs, metrics, traces, alerts)
-The library writes no logs. Sites can log `issues` by code (NFR-017). The weekly drift job opens one repository issue when a source page changes.
+The library writes no logs. Sites can log `issues` by code (NFR-017). `npm run rules:drift` looks up the wording of every rule on its source page. A weekly job runs it and opens one repository issue when wording is gone or a rule was last compared more than 90 days ago. The job itself starts with the public repository.
 
 ### 7.3 Error handling and resilience (timeouts, retries, idempotency)
 Content problems are returned as issues (ADR-005). The checker uses one 10 s budget for the page with its pictures, no retries, and never reports `ok` for something it could not measure.
@@ -199,49 +199,49 @@ No stored data.
 ## 8. Architecture decisions
 
 ### ADR-001 — Code stack: one TypeScript package
-Status: Proposed
+Status: Accepted
 Context: CON-007, NFR-014, NFR-015, IR-006. One maintainer.
 Decision: One npm package with several entry points, written as ES modules. Node 22.12 and newer can also `require` it. Built with tsdown, tested with Vitest, linted with Biome.
 Alternatives: Scores over NFR fit ×2, maintainability ×2, reach, tests, familiarity (max 21). One TypeScript package, 20. Monorepo with one package per adapter, 16: smaller installs, but several versions to keep in step. Rust core compiled to WebAssembly with bindings, 12: reaches more languages, but is larger than NFR-002 allows and is slower to start on edge platforms.
 Consequences: Native packages for other languages are separate later work; the JSON Schema plus golden files are their test base.
 
 ### ADR-002 — No runtime dependencies
-Status: Proposed
+Status: Accepted
 Context: NFR-002, NFR-011.
 Decision: The core uses nothing external. The checker needs an HTML parser (`htmlparser2`) and a picture-size reader; they are bundled into the command and `linkylib/check` with their licences.
 Alternatives: Normal dependencies — every site would install them for a tool used only in development. A second package for the command — two things to version.
 Consequences: Security fixes in bundled parts need a release of our own; the update bot must watch development dependencies too.
 
 ### ADR-003 — Own Discord encoder
-Status: Proposed (TBD-003)
+Status: Accepted
 Context: FR-012 to FR-015, NFR-007, NFR-011, NFR-014. `discord-component-embed` is a good, Apache-2.0 package for hand-made cards.
 Decision: Write a small encoder for the seven parts. Use `discord-component-embed` in tests only, as an independent second opinion.
 Alternatives: Depend on it — it is a release candidate, asks for Node 24.22 or 26.12 and newer, covers Discord only, and throws on oversized cards where we must shorten. Contribute presets there — it has no place for the other apps.
 Consequences: We follow Discord's changes ourselves; the second opinion shows when we are behind. Its authors may add presets later, so talk to them before 1.0.
 
 ### ADR-004 — Card inside the page, not in a linked file
-Status: Proposed
+Status: Accepted
 Context: Discord accepts an inline script or a linked JSON file.
 Decision: Inline only.
 Alternatives: Linked JSON — the site needs one more route, and Discord one more request inside its 10 s.
 Consequences: Up to 3 KB is added to each page. Every visitor downloads it.
 
 ### ADR-005 — Content problems are returned, not thrown
-Status: Proposed
+Status: Accepted
 Context: FR-003, FR-004. The library runs while a page is built.
 Decision: `preview()` returns issues; `strict` turns errors into exceptions for tests and development.
 Alternatives: Always throw — a missing picture becomes a server error. Log to the console — libraries should not write there.
 Consequences: Sites can miss problems. The README example shows `strict` outside production, and the checker finds the rest.
 
 ### ADR-006 — Network access only in the command
-Status: Proposed
+Status: Accepted
 Context: NFR-010, NFR-016. A `checkUrl()` function on a public server could be used to reach private addresses.
 Decision: `checkHtml()` works on text. Only the command fetches.
 Alternatives: `checkUrl()` with address filtering — hard to make right (redirects, DNS changes) and not needed for the approved scope.
 Consequences: A hosted checker would need that filtering first.
 
 ### ADR-007 — One rule table for writing and checking
-Status: Proposed
+Status: Accepted
 Context: NFR-012, FR-033.
 Decision: Encoders and checker read CMP-006.
 Alternatives: Limits next to the code that uses them — the two sides drift apart.
