@@ -68,7 +68,7 @@ Extra fields of ENT-001 for each kind. All are optional unless marked.
 
 | Kind | Fields | Title in tags | Built description | `og:type` | Footer |
 |---|---|---|---|---|---|
-| match | `participants` (required, 1–10: `name` required, `score` string, `result` `win`/`loss`/`draw`, `avatar` Media), `status` string, `stats` (≤ 12: `label`, `value`), `competition` string, `playedAt` timestamp | `title`, else from participants (FR-006) | `status · label value · label value` | `website` | competition · date |
+| match | `participants` (required, 1–10: `name` required, `score` string, `result` `win`/`loss`/`draw`, `avatar` Media), `status` string, `stats` (≤ 12: `label`, `value`), `competition` string, `playedAt` timestamp | `title`, else from participants (FR-006) | `status · label value · label value` | `website` | status · competition · date |
 | article | `section` string, `readingMinutes` int, `updatedAt` timestamp | `title` | `author · date` | `article` | section · reading time · date |
 | product | `price` {`amount`, `currency`}, `previousPrice`, `availability` `inStock`/`preorder`/`soldOut`, `rating` {`value`, `max`, `count`}, `brand` string | `title` | `price · availability` | `website` | brand · rating |
 | event | `startsAt` timestamp (required), `endsAt`, `timeZone` (required), `venue` string, `online` boolean, `status` `scheduled`/`postponed`/`cancelled`, `price` | `title`, with a status label first if postponed or cancelled | `date and time · venue` | `website` | organizer (`author`) |
@@ -77,6 +77,8 @@ Extra fields of ENT-001 for each kind. All are optional unless marked.
 
 Invariants:
 - A `score` is text, so `112.4`, `6–4 6–3` and `24` all work. The library never compares or computes scores.
+- Two participants without two scores give the title `A – B`. The `result` of a single participant stands in for a missing `status`.
+- Dates show the day as written in the timestamp, whatever the time zone of the server.
 - When there are 3 or more participants, the built title is `<first name> <score> · <n> players`, in input order, and the card lists all of them as details.
 - When every source of the built description is missing, it is the site name, else the host name.
 - `rating` is shown with its `max` and `count`, for example `4.6/5 (212)`; without `count` it shows `4.6/5`.
@@ -93,6 +95,7 @@ System of record: the site's code.
 | labels | map | no | keys in §3.2 | public | Replace built-in words |
 | card | false or {`parts`, `payload`} | no | parts: `header`, `title`, `text`, `details`, `media`, `actions`, `footer` | public | `false` writes no Discord card |
 | trackingParams | string[] | no | added to the built-in list | public | FR-020 |
+| canonical | boolean | no | default true | public | `false` when the site writes its own canonical link |
 | strict | boolean | no | default false | internal | FR-004 |
 
 ### ENT-007 — PreviewOutput  (v1.0.0)
@@ -124,7 +127,7 @@ Written in this order, each at most once unless noted:
 | `theme-color` | accentColor | if set |
 | `script id=discord:component-embed` | DiscordCard | if there is a card |
 
-Invariant: no value is empty.
+Invariants: no value is empty. `og:title` is cut to 300 characters and the description to 1,000, far above what any app shows, so that the tags stay near the top of the page.
 
 ### ENT-009 — DiscordCard  (v1.0.0)
 Discord's own payload: `{ component: { type: 17, accent_color?, components: [...] } }`. Rules: §7.1.
@@ -267,6 +270,7 @@ Issue and finding shape: ENT-010. `PreviewError extends Error` has `code` plus `
 | Code | Level | Meaning |
 |---|---|---|
 | `url.invalid` | error | Page address missing, relative, or not http(s) |
+| `kind.unknown` | error | The kind is not known; standard tags are written when there is a title, but no card |
 | `title.missing` | error | No title and none could be built |
 | `card.omitted` | error | The card could not be made valid; standard tags remain |
 | `card.shortened` | warning | A part was cut (names the part) |
@@ -283,6 +287,12 @@ No asynchronous messaging: the library is called directly and nothing is hosted.
 
 ## 7. External integration contracts
 What each app reads and its published limits, read 2026-12-27 (sources R1 to R8 in SRS §2). Every row with an id is one ENT-012 rule. "—" in Level means a fact that the library follows but does not check.
+
+### 7.0 Every app
+| Rule id | Level | Rule | Source |
+|---|---|---|---|
+| `page.tags` | error | The HTML sent by the server has `og:title` (FR-034) | R8 |
+| `page.image` | error | Every preview picture answers with status 2xx | R8 |
 
 ### 7.1 Discord component embed (R1)
 | Rule id | Level | Rule |
