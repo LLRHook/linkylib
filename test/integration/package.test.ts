@@ -1,0 +1,38 @@
+import { execFile } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { promisify } from 'node:util';
+import { expect, test } from 'vitest';
+import pkg from '../../package.json' with { type: 'json' };
+
+const exec = promisify(execFile);
+const dist = new URL('../../dist/', import.meta.url);
+
+test('the built command runs', async () => {
+  const { stdout } = await exec(process.execPath, ['dist/cli.js', '--version']);
+  expect(stdout.trim()).toBe(pkg.version);
+});
+
+test('the package loads with import and with require', async () => {
+  const entry = new URL('index.js', dist).href;
+  const imported = await import(/* @vite-ignore */ entry);
+  const required = createRequire(import.meta.url)('../../dist/index.js');
+  expect(imported.VERSION).toBe(pkg.version);
+  expect(required.VERSION).toBe(pkg.version);
+});
+
+test('the package has no runtime dependencies', () => {
+  expect(pkg).not.toHaveProperty('dependencies');
+});
+
+test('every bundled package is listed with its licence', () => {
+  const bundled = new Set<string>();
+  for (const file of readdirSync(dist).filter((name) => name.endsWith('.js'))) {
+    const code = readFileSync(new URL(file, dist), 'utf8');
+    for (const [, name] of code.matchAll(/#region node_modules\/((?:@[^/\s]+\/)?[^/\s]+)/g))
+      bundled.add(name as string);
+  }
+  const list = new URL('../../THIRD-PARTY-LICENSES.md', import.meta.url);
+  const text = existsSync(list) ? readFileSync(list, 'utf8') : '';
+  for (const name of bundled) expect(text).toContain(`## ${name} `);
+});
