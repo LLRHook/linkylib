@@ -6,6 +6,8 @@ You say what the page is about. linkylib writes the tags for every app, builds a
 
 > Version 0.1 covers match results. Articles, products, events, videos and profiles follow in 1.0.
 
+See the [match demo](https://llrhook.github.io/linkylib/match/): send its address in a chat to see the preview.
+
 ## Use it
 
 Needs Node 22.12 or newer.
