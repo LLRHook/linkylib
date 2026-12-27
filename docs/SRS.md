@@ -1365,3 +1365,4 @@ Telegram    not checked (no published rules)
 | Rev | Date | Commit | Mode | Summary |
 |---|---|---|---|---|
 | 1 | 2026-12-27T02:27:49-05:00 | — | INIT | Initial SRS: FR-001–FR-044, NFR-001–NFR-017, IR-001–IR-006, CON-001–CON-007, TBD-001–TBD-014 |
+| 2 | 2026-12-27T02:58:59-05:00 | 1430193be1dc | REVISION | Delivery states for 0.1; TBD-001, TBD-003, TBD-009, TBD-014 resolved; NFR-012 measure reworded |

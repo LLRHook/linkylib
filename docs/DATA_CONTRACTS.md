@@ -381,3 +381,4 @@ None: first version.
 | Rev | Date | Commit | Mode | Summary |
 |---|---|---|---|---|
 | 1 | 2026-12-27T02:27:49-05:00 | — | INIT | Initial contracts: ENT-001–ENT-013, API-001–API-010, platform rules §7 |
+| 2 | 2026-12-27T02:58:59-05:00 | 1430193be1dc | REVISION | `kind.unknown`; rules `page.tags` and `page.image`; `canonical` in ENT-006; title and description caps; match footer (content in e563eef and 9d75bc8) |

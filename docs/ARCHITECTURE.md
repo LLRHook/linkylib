@@ -262,3 +262,4 @@ Consequences: A wrong rule is wrong on both sides, so the real-app test in FR-04
 | Rev | Date | Commit | Mode | Summary |
 |---|---|---|---|---|
 | 1 | 2026-12-27T02:27:49-05:00 | — | INIT | Initial architecture: CMP-001–CMP-012, ADR-001–ADR-007 |
+| 2 | 2026-12-27T02:58:59-05:00 | 1430193be1dc | REVISION | ADR-001–ADR-007 accepted; second-opinion test runs on Node 24.15; rule-drift check described |
