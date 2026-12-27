@@ -37,3 +37,12 @@ test('every bundled package is listed with its licence', () => {
   const text = existsSync(list) ? readFileSync(list, 'utf8') : '';
   for (const name of bundled) expect(text).toContain(`## ${name} `);
 });
+
+test('the README example runs as written and fits in ten lines', async () => {
+  const readme = readFileSync(new URL('../README.md', dist), 'utf8');
+  const example = /```js\n([\s\S]*?)```/.exec(readme)?.[1] ?? '';
+  expect(example.trim().split('\n').filter(Boolean).length).toBeLessThanOrEqual(10);
+  const { stdout } = await exec(process.execPath, ['--input-type=module', '--eval', example]);
+  expect(stdout).toContain('og:title');
+  expect(stdout).toContain('discord:component-embed');
+});
