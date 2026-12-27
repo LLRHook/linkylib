@@ -29,9 +29,10 @@ test('every bundled package is listed with its licence', () => {
   const bundled = new Set<string>();
   for (const file of readdirSync(dist).filter((name) => name.endsWith('.js'))) {
     const code = readFileSync(new URL(file, dist), 'utf8');
-    for (const [, name] of code.matchAll(/#region node_modules\/((?:@[^/\s]+\/)?[^/\s]+)/g))
+    for (const [, name] of code.matchAll(/^\/\/ (?:#region )?node_modules\/((?:@[^/\s]+\/)?[^/\s]+)/gm))
       bundled.add(name as string);
   }
+  expect(bundled).toContain('htmlparser2');
   const list = new URL('../../THIRD-PARTY-LICENSES.md', import.meta.url);
   const text = existsSync(list) ? readFileSync(list, 'utf8') : '';
   for (const name of bundled) expect(text).toContain(`## ${name} `);

@@ -5,8 +5,12 @@ const root = new URL('../', import.meta.url);
 const names = new Set();
 for (const file of readdirSync(new URL('dist/', root)).filter((name) => name.endsWith('.js'))) {
   const code = readFileSync(new URL(`dist/${file}`, root), 'utf8');
-  for (const [, name] of code.matchAll(/#region node_modules\/((?:@[^/\s]+\/)?[^/\s]+)/g)) names.add(name);
+  for (const [, name] of code.matchAll(/^\/\/ (?:#region )?node_modules\/((?:@[^/\s]+\/)?[^/\s]+)/gm))
+    names.add(name);
 }
+
+if (!names.has('htmlparser2'))
+  throw new Error('No bundled packages found: did the bundler change its comments?');
 
 let text = '# Third-party licences\n\nThese packages are bundled into the `linkylib` command.\n';
 for (const name of [...names].sort()) {

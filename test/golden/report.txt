@@ -1,0 +1,20 @@
+linkylib check https://dimes.example/r/8412
+
+Title:       Maya [31m Chen
+Description: Final · Completions 18/24 · Yards 263
+
+Discord     ok
+WhatsApp    1 error
+  error: The picture file is too large.
+    Where: https://dimes.example/r/8412.png
+    Found: 1.2 MB, limit 600 KB
+    Fix:   Save it as JPEG or WebP, or make it smaller.
+    Rule:  whatsapp.image.bytes, https://developers.facebook.com/documentation/business-messaging/whatsapp/link-previews/
+iMessage    ok
+Slack       ok
+Facebook    ok
+LinkedIn    ok
+X           not checked (no published rules)
+Telegram    not checked (no published rules)
+
+1 error, 0 warnings. Based on published rules, not on a real post.
