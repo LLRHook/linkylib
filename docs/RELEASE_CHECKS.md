@@ -34,7 +34,22 @@ Run `npm run build` at the root before these checks. The examples use synthetic 
 - FR-030 and FR-044 have a static fixture. The integration test builds all pages at a subpath and runs the strict checker against each. For an authorized public build set `DEMO_BASE_URL` to the final site root. A local pass cannot replace real clients.
 - FR-031 has the [mobile guide](guides/mobile-apps.md). FR-041–043 and IR-005 have browser mocks, including cancellation, focus-independent status updates and cleanup. They still need device and assistive-technology tests.
 
-## Open gates
+## Evidence from the first candidate
+
+[GitHub prerelease 0.2.0-rc.0](https://github.com/LLRHook/linkylib/releases/tag/v0.2.0-rc.0) points to [fca5cd9](https://github.com/LLRHook/linkylib/commit/fca5cd9975187ac647a8eaffcea7bd59fb967927). The attached package has 24 files, zero runtime dependencies and optional peers for React and Next.js. Its SHA-256 digest is `0aac86e75c60327867d97fe304c9d1021f811752ce885f6454f7f14ff750c9f2`. A fresh install of this GitHub asset passed the CLI, match and generic checks without either peer. It has no npm provenance.
+
+- [Linux CI and Pages](https://github.com/LLRHook/linkylib/actions/runs/52444922396) passed 376 package tests in 41.44 seconds. Branch coverage reached 94.73% overall, 97.30% in the core, 95% in the Discord encoder and 91.51% in the checker. Node 24 measured 0.235 ms p95, 11,066 bytes for core and 1,196 bytes for the share helper.
+- The same run checked nine golden files on Node 22.12, 24 and 26, Deno and Bun. The local Workers runtime ran the golden files in the server examples. Node loaded each JavaScript entry with both module systems. The ESM-only type check excludes Node 10 resolution and Node 16 CommonJS diagnostics.
+- React SSR, a Next.js production export, six static site checks and four server checks passed. Chromium found zero automated A/AA violations across the demo and share fixtures. Native sharing and clipboard calls were mocked.
+- All seven [public examples](https://llrhook.github.io/linkylib/) passed the strict HTTP check. Six platforms had no findings on each page. X, Telegram, Signal and Teams had no confirmed rules. The [manual rule check](https://github.com/LLRHook/linkylib/actions/runs/52444976549) read all 39 source phrases. The scheduled failure notification still needs observation.
+
+## First npm publication
+
+The [initial attempt](https://github.com/LLRHook/linkylib/actions/runs/52446206237) exposed a conflict between a staged version and the same version from CI. npm reserves a staged version. Rejecting the only stage removed the public placeholder, interrupted trusted publishing and triggered npm's [24-hour hold](https://docs.npmjs.com/policies/unpublish/).
+
+Check ownership, existing versions, staging records and publisher permissions before retrying. If [staging](https://docs.npmjs.com/staged-publishing/) is needed for the initial registration, keep the earlier candidate staged while CI publishes a **different** candidate version. Check the built package name, version, `next` tag, tarball integrity and provenance before any staging cleanup. Confirm that the source commit and workflow match and that a fresh install passes `npm audit signatures`. Treat registry publication as pending until those checks pass.
+
+## Release gates
 
 1. **Pilot demonstration and adoption.** Record the owner's observations of title, text and image in Discord, WhatsApp, Messages and Slack, including the Discord card. Check that each of the seven examples is publicly reachable at the candidate revision. Confirm use by a site outside the owner's projects within 90 days of 0.1 or reconsider 1.0. Record the pilot start date explicitly.
 2. **Integration and portability.** Record the checks above against the exact release commit. Confirm the supported runtime matrix in CI and review Node 10 and Node 16 CJS diagnostics separately. The Node support floor is 22.12.

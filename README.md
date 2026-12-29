@@ -2,28 +2,39 @@
 
 Describe a public page once. Generate Open Graph and Twitter tags, a Discord component embed and a list of problems to fix. The generator runs at build time or on your server without network access.
 
-**Release candidate 0.2.0-rc.0** — The [original pilot](https://github.com/LLRHook/linkylib/tree/a33901cf4bf83129537abb36afbbdd3a47804696) covers matches. This candidate adds the page types, adapters and commands below. See the [demo](https://llrhook.github.io/linkylib/) and [release checklist](https://github.com/LLRHook/linkylib/blob/main/docs/RELEASE_CHECKS.md) for the remaining 1.0 criteria.
+**Release candidate 0.2.0-rc.1** builds on the GitHub prerelease below. The [original pilot](https://github.com/LLRHook/linkylib/tree/a33901cf4bf83129537abb36afbbdd3a47804696) covers matches. This candidate adds the page types, adapters and commands below. See the [demo](https://llrhook.github.io/linkylib/) and [release checklist](https://github.com/LLRHook/linkylib/blob/main/docs/RELEASE_CHECKS.md) for the remaining 1.0 criteria.
 
 ## Try a page
 
-Use Node 24 or 26 for development. From this checkout, run `npm ci` with the lockfile, then `npm run build`. Run the following as a module in the project root, for example in `example.mjs` with `node example.mjs`. The built library targets Node 22.12 and up.
+Use Node 22.12 or newer. Install the built [GitHub prerelease](https://github.com/LLRHook/linkylib/releases/tag/v0.2.0-rc.0) for this example. It has the same preview API as the current source.
+
+```sh
+npm install https://github.com/LLRHook/linkylib/releases/download/v0.2.0-rc.0/linkylib-0.2.0-rc.0.tgz
+```
+
+Save this as `example.mjs`. It uses the public demo image and writes a complete page to standard output.
 
 ```js
 import { preview } from 'linkylib';
 
-const { html, issues } = preview({
+const { html } = preview({
   kind: 'generic',
-  url: 'https://park.example/visit/',
+  url: 'https://llrhook.github.io/linkylib/generic/',
   title: 'Visit Harbor Park',
   description: 'Opening hours, directions and accessible entrances.',
-  image: { url: 'https://park.example/pitch.jpg', width: 1200, height: 630, alt: 'The pitch from above' },
+  image: { url: 'https://llrhook.github.io/linkylib/match.jpg', width: 1200, height: 630, alt: 'Football pitch from above' },
 });
-console.log(html);
+console.log(`<!doctype html><html><head><title>Visit Harbor Park</title>${html}</head><body>Harbor Park</body></html>`);
 ```
 
-Replace the sample addresses with public pages and files. Put `html` early in the **initial HTML head** and avoid duplicate metadata from your framework. A client-side effect runs too late for crawlers. Aim for a 1200 × 630 JPEG under 600 KB with meaningful alt text. Your site must serve the picture itself.
+Check the generated HTML offline, then check the public demo with its image and redirects.
 
-For a working example with an image, run `npm run demo` after the build. In another terminal run `node dist/cli.js check http://localhost:4173/generic/ --strict`. The local server also has a page for each preset.
+```sh
+node example.mjs | npx linkylib check - --url https://llrhook.github.io/linkylib/generic/ --strict
+npx linkylib check https://llrhook.github.io/linkylib/generic/ --strict
+```
+
+Both commands should exit with 0 and no findings. Offline checks mark network-dependent rules as `notChecked`. For your site, replace the page and image URLs, put `html` early in the **initial HTML head** and avoid duplicate metadata from your framework. A client-side effect runs too late for crawlers. Serve the picture at a public address. Aim for a 1200 × 630 JPEG under 600 KB with meaningful alt text.
 
 ## Choose a kind
 
@@ -101,9 +112,9 @@ See the [complete Next page](https://github.com/LLRHook/linkylib/blob/main/examp
 ## Check server HTML
 
 ```sh
-node dist/cli.js check https://llrhook.github.io/linkylib/match/ --strict --json
-node dist/cli.js check page.html --url https://park.example/visit/
-node dist/cli.js check - --url https://park.example/visit/ --json < page.html
+npx linkylib check https://llrhook.github.io/linkylib/match/ --strict --json
+npx linkylib check page.html --url https://park.example/visit/
+npx linkylib check - --url https://park.example/visit/ --json < page.html
 ```
 
 A live check fetches the page, linked Discord card and referenced preview media, including redirects. Use it only on trusted targets. Keep it out of public URL submission endpoints. The checker checks video availability and MIME type, without testing playback. File and stdin checks read UTF-8 up to 5 MB and make no requests.
@@ -120,8 +131,8 @@ console.log(report.platforms, report.findings);
 ## Generate from another language
 
 ```sh
-node dist/cli.js render < input.json
-node dist/cli.js render --defaults site.json --tags < input.json
+npx linkylib render < input.json
+npx linkylib render --defaults site.json --tags < input.json
 ```
 
 Send one UTF-8 JSON object matching `linkylib/schema` (JSON Schema 2020-12). Use its `$defs.SiteDefaults` for the optional defaults file. The schema checks structure. Content checks run in the generator. Standard output holds HTML or the JSON tag array, and issues go to standard error. Exit codes are 0 for output written, 1 for no usable output or a strict error, and 2 for invalid arguments, unreadable input, JSON or schema errors.
@@ -139,6 +150,8 @@ Use a native button with an accessible name. Call `disconnect()` on cleanup. For
 See the [mobile guide](https://github.com/LLRHook/linkylib/blob/main/docs/guides/mobile-apps.md) for native share examples.
 
 ## Development and releases
+
+From a source checkout use the Node version in `.nvmrc`, run `npm ci` and `npm run build`, then start `npm run demo` to try all seven examples. In another terminal run `node dist/cli.js check http://localhost:4173/generic/ --strict`.
 
 Run `npm test -- --coverage`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run check:package` and `npm run check:budgets`. The package check builds a fresh archive and runs a separate TypeScript consumer against it. Use `npm pack` with scripts enabled to produce a local tarball. A raw source archive lacks built exports. `npm run rules:drift` checks wording on the source pages over the network.
 

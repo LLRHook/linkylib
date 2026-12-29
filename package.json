@@ -1,6 +1,6 @@
 {
   "name": "linkylib",
-  "version": "0.2.0-rc.0",
+  "version": "0.2.0-rc.1",
   "description": "Describe your content once, get correct link previews in Discord, WhatsApp, iMessage, Slack and more.",
   "keywords": [
     "open-graph",

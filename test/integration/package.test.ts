@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { promisify } from 'node:util';
@@ -38,11 +38,27 @@ test('every bundled package is listed with its licence', () => {
   for (const name of bundled) expect(text).toContain(`## ${name} `);
 });
 
+const readme = readFileSync(new URL('../README.md', dist), 'utf8').replaceAll('\r\n', '\n');
+const example = /```js\n([\s\S]*?)```/.exec(readme)?.[1] ?? '';
+
 test('the README example runs as written and fits in ten lines', async () => {
-  const readme = readFileSync(new URL('../README.md', dist), 'utf8');
-  const example = /```js\n([\s\S]*?)```/.exec(readme)?.[1] ?? '';
   expect(example.trim().split('\n').filter(Boolean).length).toBeLessThanOrEqual(10);
   const { stdout } = await exec(process.execPath, ['--input-type=module', '--eval', example]);
   expect(stdout).toContain('og:title');
   expect(stdout).toContain('discord:component-embed');
+});
+
+test('the README pipeline checks its generated page offline with no findings', async () => {
+  const command = /^node example\.mjs \| npx linkylib (check - --url \S+ --strict)$/m.exec(readme);
+  expect(command).not.toBeNull();
+  const { stdout } = await exec(process.execPath, ['--input-type=module', '--eval', example]);
+  expect(stdout).toContain('<!doctype html>');
+  const args = command?.[1]?.split(' ') ?? [];
+  const result = spawnSync(process.execPath, ['dist/cli.js', ...args, '--json'], {
+    input: stdout,
+    encoding: 'utf8',
+  });
+  expect(result).toMatchObject({ status: 0, stderr: '' });
+  expect(JSON.parse(result.stdout)).toMatchObject({ url: args[3], seen: { card: true }, findings: [] });
+  expect(stdout).toContain(`property="og:url" content="${args[3]}"`);
 });

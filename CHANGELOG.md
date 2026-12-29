@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-rc.1
+
+- Added installation from the built GitHub prerelease and a ten-line example with an offline check. A regression test executes the example and checks the HTML it generates.
+- Recorded the runtime, framework and package checks for rc.0. The preview and checker APIs are unchanged.
+
 ## 0.2.0-rc.0
 
 This candidate expands the public 0.1.0 match pilot. Real-app acceptance, accessibility checks with assistive technology and the adoption criterion remain open.
