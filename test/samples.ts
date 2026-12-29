@@ -1,4 +1,25 @@
-import type { MatchInput, SiteDefaults } from '../src/index.ts';
+import type { GenericInput, MatchInput, SiteDefaults } from '../src/index.ts';
+
+export const GENERIC: GenericInput = {
+  kind: 'generic',
+  url: 'https://viewer.example/',
+  title: 'A bill to split',
+  description: 'Open the receipt and see your share. No account needed.',
+  image: {
+    url: 'https://viewer.example/share/bill.png',
+    width: 1200,
+    height: 630,
+    alt: 'A shared receipt with a check mark',
+  },
+  link: false,
+};
+
+export const VIEWER: SiteDefaults = {
+  siteName: 'Shared viewer',
+  accentColor: '#328983',
+  locale: 'en-US',
+  canonical: false,
+};
 
 export const SITE: SiteDefaults = { siteName: 'Sunday Dimes', accentColor: '#F59E0B' };
 

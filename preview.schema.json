@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PreviewInput",
+  "description": "What a site says about one page. The schema checks the shape, like the TypeScript type. Limits and unusable values are reported as issues when the preview is built.",
+  "type": "object",
+  "required": ["kind", "url"],
+  "properties": {
+    "kind": { "enum": ["generic", "match", "article", "product", "event", "video", "profile"] },
+    "url": { "type": "string", "description": "Absolute http or https address of the page." },
+    "title": { "type": "string", "description": "Without the site name. Only a match can go without." },
+    "description": { "type": "string", "description": "Built from the details when missing." },
+    "descriptionFormat": {
+      "enum": ["plain", "markdown"],
+      "description": "markdown keeps Discord formatting in the card. Other apps always get plain text."
+    },
+    "image": { "$ref": "#/$defs/Media" },
+    "images": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Media" },
+      "description": "More pictures for the Discord card, nine at most."
+    },
+    "author": { "$ref": "#/$defs/Person" },
+    "publishedAt": { "$ref": "#/$defs/Timestamp" },
+    "actions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Action" },
+      "description": "Link buttons, Discord only. The first five are used."
+    },
+    "siteName": { "type": "string" },
+    "accentColor": { "$ref": "#/$defs/Color" },
+    "locale": { "$ref": "#/$defs/Locale" },
+    "labels": { "$ref": "#/$defs/Labels" },
+    "card": { "$ref": "#/$defs/Card" }
+  },
+  "allOf": [
+    { "if": { "properties": { "kind": { "const": "generic" } } }, "then": { "$ref": "#/$defs/Generic" } },
+    { "if": { "properties": { "kind": { "const": "match" } } }, "then": { "$ref": "#/$defs/Match" } },
+    { "if": { "properties": { "kind": { "const": "article" } } }, "then": { "$ref": "#/$defs/Article" } },
+    { "if": { "properties": { "kind": { "const": "product" } } }, "then": { "$ref": "#/$defs/Product" } },
+    { "if": { "properties": { "kind": { "const": "event" } } }, "then": { "$ref": "#/$defs/Event" } },
+    { "if": { "properties": { "kind": { "const": "video" } } }, "then": { "$ref": "#/$defs/Video" } },
+    { "if": { "properties": { "kind": { "const": "profile" } } }, "then": { "$ref": "#/$defs/Profile" } }
+  ],
+  "$defs": {
+    "Generic": {
+      "required": ["title"],
+      "properties": {
+        "link": {
+          "type": "boolean",
+          "description": "false omits og:url, canonical, the Discord page link and action buttons. Media and text remain public."
+        }
+      }
+    },
+    "Match": {
+      "required": ["participants"],
+      "properties": {
+        "participants": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Participant" },
+          "description": "One to ten people or teams, in the order to show them."
+        },
+        "status": { "type": "string", "description": "For example Final." },
+        "stats": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Stat" },
+          "description": "Twelve at most."
+        },
+        "competition": { "type": "string" },
+        "playedAt": { "$ref": "#/$defs/Timestamp" }
+      }
+    },
+    "Article": {
+      "required": ["title"],
+      "properties": {
+        "section": { "type": "string" },
+        "readingMinutes": { "type": "number" },
+        "updatedAt": { "$ref": "#/$defs/Timestamp" }
+      }
+    },
+    "Product": {
+      "required": ["title"],
+      "properties": {
+        "price": { "$ref": "#/$defs/Price" },
+        "previousPrice": { "$ref": "#/$defs/Price" },
+        "availability": { "enum": ["inStock", "preorder", "soldOut"] },
+        "rating": {
+          "type": "object",
+          "required": ["value", "max"],
+          "properties": {
+            "value": { "type": "number" },
+            "max": { "type": "number" },
+            "count": { "type": "number" }
+          }
+        },
+        "brand": { "type": "string" }
+      }
+    },
+    "Event": {
+      "required": ["title", "startsAt", "timeZone"],
+      "properties": {
+        "startsAt": { "$ref": "#/$defs/Timestamp" },
+        "endsAt": { "$ref": "#/$defs/Timestamp" },
+        "timeZone": { "type": "string", "description": "IANA name, for example Europe/Dublin." },
+        "venue": { "type": "string" },
+        "online": { "type": "boolean" },
+        "status": { "enum": ["scheduled", "postponed", "cancelled"] },
+        "price": { "$ref": "#/$defs/Price" }
+      }
+    },
+    "Video": {
+      "required": ["title"],
+      "properties": {
+        "file": { "$ref": "#/$defs/Media" },
+        "durationSeconds": { "type": "number" },
+        "views": { "type": "number" }
+      }
+    },
+    "Profile": {
+      "required": ["title"],
+      "properties": {
+        "handle": { "type": "string", "description": "Without @." },
+        "avatar": { "$ref": "#/$defs/Media" },
+        "counts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Stat" },
+          "description": "Four at most."
+        }
+      }
+    },
+    "Media": {
+      "type": "object",
+      "required": ["url"],
+      "properties": {
+        "url": { "type": "string", "description": "Absolute address of the file itself, not of a page." },
+        "width": { "type": "number", "description": "Pixels. Give both width and height, or neither." },
+        "height": { "type": "number" },
+        "alt": { "type": "string", "description": "What the picture shows." },
+        "type": { "type": "string", "description": "MIME type. Guessed from the file name when missing." }
+      }
+    },
+    "Person": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "handle": { "type": "string", "description": "Without @." },
+        "url": { "type": "string" },
+        "avatar": { "$ref": "#/$defs/Media" }
+      }
+    },
+    "Participant": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "score": { "type": "string", "description": "Text, for example 112.4 or 6–4 6–3." },
+        "result": { "enum": ["win", "loss", "draw"] },
+        "avatar": { "$ref": "#/$defs/Media" }
+      }
+    },
+    "Stat": {
+      "type": "object",
+      "required": ["label", "value"],
+      "properties": { "label": { "type": "string" }, "value": { "type": "string" } }
+    },
+    "Action": {
+      "type": "object",
+      "required": ["label", "url"],
+      "properties": { "label": { "type": "string" }, "url": { "type": "string" } }
+    },
+    "Price": {
+      "type": "object",
+      "required": ["amount", "currency"],
+      "properties": {
+        "amount": { "type": "string", "description": "Decimal text, for example 49.90." },
+        "currency": { "type": "string", "description": "ISO 4217 code, for example EUR." }
+      }
+    },
+    "Timestamp": {
+      "type": "string",
+      "description": "RFC 3339 with an offset, for example 2026-12-20T18:00:00-05:00."
+    },
+    "Color": { "type": "string", "description": "#RRGGBB" },
+    "Locale": { "type": "string", "description": "BCP 47, for example en-US." },
+    "Labels": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "Replaces built-in words, for example soldOut."
+    },
+    "Card": {
+      "type": ["boolean", "object"],
+      "required": ["parts"],
+      "properties": {
+        "parts": {
+          "type": "array",
+          "items": { "enum": ["header", "title", "text", "details", "media", "actions", "footer"] }
+        }
+      },
+      "description": "false leaves the Discord card out. parts names what the card shows."
+    },
+    "SiteDefaults": {
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string" },
+        "accentColor": { "$ref": "#/$defs/Color" },
+        "image": { "$ref": "#/$defs/Media" },
+        "locale": { "$ref": "#/$defs/Locale" },
+        "labels": { "$ref": "#/$defs/Labels" },
+        "card": { "$ref": "#/$defs/Card" },
+        "trackingParams": { "type": "array", "items": { "type": "string" } },
+        "canonical": { "type": "boolean" },
+        "strict": { "type": "boolean" }
+      }
+    }
+  }
+}

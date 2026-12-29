@@ -27,7 +27,7 @@ test('every rule names an official page and the day it was read', () => {
 test('the core uses neither Node, the browser nor the network (NFR-014, NFR-016)', () => {
   const files = readdirSync(src, { recursive: true, encoding: 'utf8' })
     .map((name) => name.replaceAll('\\', '/'))
-    .filter((name) => name.endsWith('.ts') && !/^(?:cli|check)\//.test(name));
+    .filter((name) => name.endsWith('.ts') && !/^(?:adapters|cli|check|share)\//.test(name));
   expect(files).toContain('core.ts');
   for (const file of files) {
     const code = readFileSync(new URL(file, src), 'utf8');
@@ -36,6 +36,12 @@ test('the core uses neither Node, the browser nor the network (NFR-014, NFR-016)
       /\b(?:fetch|XMLHttpRequest|WebSocket|process|Buffer|window|document|console)\b[.(]/,
     );
   }
+});
+
+test('the share helper makes no network requests (NFR-016)', () => {
+  const code = readFileSync(new URL('share/index.ts', src), 'utf8');
+  expect(code).not.toMatch(/from '(?:node:|[a-z@])/);
+  expect(code).not.toMatch(/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon|EventSource)\b/);
 });
 
 describe('Discord card rules', () => {
@@ -77,6 +83,8 @@ describe('Discord card rules', () => {
     ['discord.card.gallery', { type: 12, items: [] }],
     ['discord.card.gallery', { type: 12, items: Array(11).fill(media) }],
     ['discord.card.media', { type: 12, items: [{ media: { url: 'data:x' } }] }],
+    ['discord.card.media', { type: 12, items: [{ media: { url: 'https://a.example/a.svg' } }] }],
+    ['discord.card.media', { type: 12, items: [{ ...media, description: 42 }] }],
     ['discord.card.media', { type: 12, items: [{ ...media, description: 'x'.repeat(1_025) }] }],
     ['discord.card.button', row()],
     ['discord.card.button', row(...Array(6).fill(button))],

@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { createLinky, type MatchInput, type PreviewOutput, preview, toHtml } from '../../src/index.ts';
-import { FULL, SITE, SOLO } from '../samples.ts';
+import {
+  createLinky,
+  type MatchInput,
+  PreviewError,
+  type PreviewOutput,
+  preview,
+  toHtml,
+} from '../../src/index.ts';
+import { FULL, GENERIC, SITE, SOLO, VIEWER } from '../samples.ts';
 
 const value = (output: PreviewOutput, name: string): string | undefined =>
   output.tags.find(({ attributes }) => (attributes.property ?? attributes.name) === name)?.attributes.content;
@@ -22,6 +29,60 @@ describe('golden files', () => {
 });
 
 describe('preview (FR-001 to FR-005)', () => {
+  test('strict mode throws the first error, never a warning', () => {
+    const site = createLinky({ strict: true });
+    const broken = () => site.preview({ ...SOLO, url: '/relative' });
+    expect(broken).toThrow(PreviewError);
+    expect(broken).toThrow(
+      expect.objectContaining({ code: 'url.invalid', issue: expect.objectContaining({ subject: 'url' }) }),
+    );
+    expect(() => site.preview({ ...SOLO, title: 'a'.repeat(4000) })).toThrow(PreviewError);
+    const { image: _, ...without } = SOLO;
+    expect(codes(site.preview(without))).toEqual(['image.missing image']);
+  });
+
+  test('defaults are validated even on pages with overrides, strict configuration fails at setup', () => {
+    const wrong = { accentColor: 'red', canonical: 'no', sitename: 'Example' } as unknown as Parameters<
+      typeof createLinky
+    >[0];
+    const site = createLinky(wrong);
+    expect(codes(site.preview(FULL))).toEqual([
+      'defaults.invalid defaults.accentColor',
+      'defaults.invalid defaults.canonical',
+      'field.unknown defaults.sitename',
+    ]);
+    expect(() => createLinky({ ...wrong, strict: true })).toThrow(PreviewError);
+    expect(() => createLinky({ strict: true, image: { url: SOLO.url } })).not.toThrow();
+  });
+
+  test('malformed untyped defaults report errors on every page, strict setup rejects them', () => {
+    const wrong = {
+      strict: 'true',
+      canonical: 'false',
+      card: 'false',
+      trackingParams: 'ref',
+      labels: ['x'],
+      siteName: {},
+      locale: 'en_US',
+      image: { url: 'invalid' },
+    };
+    const site = createLinky(wrong as unknown as Parameters<typeof createLinky>[0]);
+    for (const input of [FULL, SOLO]) {
+      expect(codes(site.preview(input))).toEqual(
+        Object.keys(wrong).map((field) => `defaults.invalid defaults.${field}`),
+      );
+    }
+    expect(() => createLinky({ strict: true, card: { parts: ['unknown' as 'title'] } })).toThrow(
+      PreviewError,
+    );
+  });
+
+  test('a custom title or one missing score does not erase the result', () => {
+    expect(texts(preview({ ...FULL, title: 'Championship' }))).toContain('**Harbor Lions** 24 · Win');
+    const mixed = preview({ ...FULL, participants: [{ name: 'A', score: '1' }, { name: 'B' }] });
+    expect(value(mixed, 'og:title')).toBe('A – B');
+    expect(texts(mixed)).toContain('**A** 1');
+  });
   test('the same input gives the same output, and tags equal html', () => {
     expect(preview(FULL, SITE)).toEqual(preview(FULL, SITE));
     const { tags, html } = preview(FULL, SITE);
@@ -97,6 +158,55 @@ describe('preview (FR-001 to FR-005)', () => {
   });
 });
 
+describe('generic pages', () => {
+  test('a public page needs no match data and uses a neutral link', () => {
+    const output = preview({ kind: 'generic', url: FULL.url, title: 'Studio hours' }, SITE);
+    const clean = 'https://league.example/games/77?tab=box';
+    expect(value(output, 'og:type')).toBe('website');
+    expect(value(output, 'og:description')).toBe(SITE.siteName);
+    expect(value(output, 'og:url')).toBe(clean);
+    expect(output.html).toContain(`rel="canonical" href="${clean}"`);
+    expect(texts(output)).toContain(`[Open](${clean})`);
+    expect(output.html).not.toContain('Match result');
+    expect(codes(output)).toEqual(['image.missing image']);
+  });
+
+  test('link:false omits all generated page links but keeps a valid branded card', async () => {
+    const output = createLinky(VIEWER).preview(GENERIC);
+    expect(output).toEqual(preview(GENERIC, { ...VIEWER, canonical: true }));
+    expect(output.issues).toEqual([]);
+    expect(output.html).toBe(toHtml(output.tags));
+    expect(output.html).not.toMatch(/og:url|canonical|Match result|\]\(/);
+    expect(output.card).toBeDefined();
+    expect(texts(output)).toContain(GENERIC.image?.url);
+    expect(texts(output)).toContain(GENERIC.title);
+    expect(value(output, 'og:description')).toBe(GENERIC.description);
+    expect(output.cardBytes).toBeLessThanOrEqual(3_000);
+    await expect(`${output.html}\n`).toMatchFileSnapshot('../golden/generic.html');
+  });
+
+  test('no empty header, no generated page address, and no sports fields', () => {
+    const page = { ...GENERIC, url: 'https://public.example/invite', participants: [{ name: 'Ignored' }] };
+    const output = preview(page);
+    expect(output.card?.component.components).toMatchObject([{ content: '### A bill to split' }, {}, {}]);
+    expect(output.html).not.toMatch(/public\.example|Ignored/);
+    expect(codes(output)).toEqual(['field.unknown participants']);
+    const linked = preview({ ...GENERIC, link: true, card: false }, VIEWER);
+    expect(linked.card).toBeUndefined();
+    expect(linked.html).not.toContain('canonical');
+    expect(value(linked, 'og:url')).toBe(GENERIC.url);
+  });
+
+  test('a generic page requires a title and a public address even with links disabled', () => {
+    expect(codes(preview({ ...GENERIC, title: ' ' }))).toEqual(['title.missing title']);
+    expect(preview({ ...GENERIC, url: '/local' }).html).toBe('');
+    expect(preview({ ...GENERIC, url: `\t${GENERIC.url}` }).html).toBe('');
+    expect(preview({ ...SOLO, actions: [{ label: 'Open', url: `${SOLO.url}\n` }] }).issues).toMatchObject([
+      { code: 'value.dropped', subject: 'actions[0]' },
+    ]);
+  });
+});
+
 describe('match preset (FR-006)', () => {
   const title = (participants: MatchInput['participants']) =>
     value(preview({ kind: 'match', url: SOLO.url, participants }), 'og:title');
@@ -133,9 +243,58 @@ describe('match preset (FR-006)', () => {
     expect(value(output, 'og:description')).toBe('Draw');
   });
 
+  test('untrusted JSON cannot select a preset or a result through string coercion', () => {
+    for (const bad of [{ toString: 1 }, ['match'], 'constructor', '__proto__']) {
+      const wrongKind = preview({ ...SOLO, kind: bad, title: 'A' } as unknown as MatchInput);
+      expect(codes(wrongKind)).toContain('kind.unknown kind');
+      expect(wrongKind.card).toBeUndefined();
+      const participant = { name: 'A', result: bad };
+      const output = preview({ kind: 'match', url: SOLO.url, participants: [participant] } as MatchInput);
+      expect(codes(output)).toContain('value.dropped participants[0].result');
+      expect(value(output, 'og:description')).toBe('dimes.example');
+    }
+  });
+
+  test('the author keeps their own thumbnail on a solo match, as in 0.1', () => {
+    const player = { url: 'https://a.example/player.png', alt: 'Player' };
+    const author = { url: 'https://a.example/author.png', alt: 'Author' };
+    const output = preview({
+      ...SOLO,
+      participants: [{ name: 'Player', avatar: player }],
+      author: { name: 'Author', avatar: author },
+    });
+    expect(texts(output)).toContain('**Author**');
+    expect(texts(output)).toContain(author.url);
+    expect(texts(output)).not.toContain(player.url);
+    const profile = preview({
+      kind: 'profile',
+      url: SOLO.url,
+      title: 'Player',
+      avatar: player,
+      author: { name: 'Author', avatar: author },
+    });
+    expect(texts(profile)).toContain(player.url);
+    expect(texts(profile)).not.toContain(author.url);
+  });
+
+  test('missing opponent names cannot silently turn a match into a solo win', () => {
+    for (const opponent of [null, { name: ' ' }]) {
+      const participants = [{ name: 'A', score: '3', result: 'win' }, opponent];
+      const output = preview({ ...SOLO, participants } as MatchInput);
+      expect(codes(output)).toContain('value.dropped participants[1].name');
+      expect(output.html).toBe('');
+    }
+  });
+
   test('the day is the one written in the timestamp', () => {
     expect(texts(preview({ ...SOLO, playedAt: '2026-12-20T23:30:00-05:00' }))).toContain('Dec 20, 2026');
-    for (const playedAt of ['2026-02-30T10:00:00Z', '2026-12-20', '2026-13-01T10:00:00Z']) {
+    for (const playedAt of [
+      '2026-02-30T10:00:00Z',
+      '2026-12-20',
+      '2026-13-01T10:00:00Z',
+      '2026-12-20T55:88:00Z',
+      '2026-12-20T12:15:00+05:90',
+    ]) {
       expect(codes(preview({ ...SOLO, playedAt }))).toContain('value.dropped playedAt');
     }
   });
@@ -146,10 +305,9 @@ describe('match preset (FR-006)', () => {
       value: 'v',
       name: `N${index}`,
     }));
-    expect(codes(preview({ ...SOLO, participants: many, stats: many }))).toEqual([
-      'value.dropped participants',
-      'value.dropped stats',
-    ]);
+    const output = preview({ ...SOLO, participants: many, stats: many });
+    expect(value(output, 'og:title')).toBe('N0 · 13 players');
+    expect(codes(output)).toEqual(['value.dropped participants', 'value.dropped stats']);
     expect(codes(preview({ ...SOLO, participants: many.slice(0, 10), stats: many.slice(0, 12) }))).toEqual(
       [],
     );
@@ -160,6 +318,59 @@ describe('match preset (FR-006)', () => {
 });
 
 describe('Discord card (FR-012 to FR-015)', () => {
+  test('safe link buttons use at most five slots and report long values', () => {
+    const button = { label: 'Scores', url: 'https://public.example/scores' };
+    const items = [
+      { ...button, label: 'a'.repeat(81) },
+      button,
+      { ...button, url: 'javascript:bad' },
+      { ...button, url: button.url + 'x'.repeat(512) },
+      button,
+      button,
+    ];
+    const output = preview({ ...SOLO, actions: items });
+    expect(output.card?.component.components).toContainEqual({
+      type: 1,
+      components: [`${'a'.repeat(79)}…`, 'Scores', 'Scores'].map((label) => ({
+        type: 2,
+        style: 5,
+        url: button.url,
+        label,
+      })),
+    });
+    expect(codes(output)).toEqual([
+      'value.dropped actions',
+      'value.shortened actions[0].label',
+      'value.dropped actions[2]',
+      'value.dropped actions[3]',
+    ]);
+    const unlinked = preview({ ...GENERIC, actions: [button] });
+    expect(unlinked.html).not.toContain(button.url);
+    expect(codes(unlinked)).toContain('value.dropped actions');
+  });
+
+  test('part order, unknown parts and label overrides', () => {
+    const output = preview({ ...SOLO, card: { parts: ['media', 'title', 'other' as 'text'] } });
+    expect(output.card?.component.components).toMatchObject([
+      { type: 12 },
+      { type: 10, content: '### Maya Chen: 112.4' },
+    ]);
+    expect(codes(output)).toEqual(['card.part.unknown card.parts[2]']);
+    const site = createLinky({ labels: { match: 'Game', soldOut: 'Ausverkauft' } });
+    expect(texts(site.preview(SOLO))).toContain('[Game]');
+    expect(texts(site.preview({ ...SOLO, labels: { match: 'Result' } }))).toContain('[Result]');
+    const product = site.preview({ kind: 'product', url: SOLO.url, title: 'Shirt', availability: 'soldOut' });
+    expect(value(product, 'og:description')).toBe('Ausverkauft');
+    expect(texts(product)).toContain('Ausverkauft');
+    const win = preview({
+      ...SOLO,
+      status: '',
+      participants: [{ name: 'A', result: 'win' }],
+      labels: { win: 'Sieg' },
+    });
+    expect(value(win, 'og:description')).toBe('Sieg · Completions 18/24 · Yards 263');
+    expect(texts(win)).toContain('Sieg');
+  });
   test('parts are in the fixed order', () => {
     expect(preview(FULL).card?.component.components).toMatchObject(
       [9, 10, 10, 12, 10].map((type) => ({ type })),
@@ -283,5 +494,19 @@ describe('standard tags (FR-017 to FR-020)', () => {
     expect(codes(preview({ ...SOLO, image: { url: 'https://a.example/a.svg', alt: 'A' } }))).toContain(
       'value.dropped image',
     );
+  });
+
+  test('videos belong in the Discord gallery, never the primary picture or avatar', () => {
+    const clip = { url: 'https://a.example/clip.mp4', alt: 'A clip' };
+    const output = preview({
+      ...SOLO,
+      image: clip,
+      author: { name: 'Editor', avatar: clip },
+      images: [clip],
+    });
+    expect(value(output, 'og:image')).toBeUndefined();
+    expect(codes(output)).toContain('value.dropped image');
+    expect(codes(output)).toContain('value.dropped author.avatar');
+    expect(texts(output)).toContain(clip.url);
   });
 });

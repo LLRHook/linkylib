@@ -2,6 +2,8 @@
 
 Related: [SRS](SRS.md) · [Architecture](ARCHITECTURE.md)
 
+The contract describes the 1.0 target. See [release checks](RELEASE_CHECKS.md) for availability. The candidate is 0.2.0-rc.0.
+
 ## 1. Conventions
 - Naming: camelCase fields, PascalCase types, dot-separated lowercase codes (`image.bytes`), kebab-case commands.
 - Types: string, int, boolean, enum, `url` (absolute, http or https, no credentials), `timestamp` (RFC 3339 with offset or `Z`), `color` (`#RRGGBB`), `locale` (BCP 47), `timeZone` (IANA name).
@@ -24,7 +26,7 @@ What the site says about one page. System of record: the site. Retention: none, 
 
 | Field | Type | Required | Constraints | Classification | Description |
 |---|---|---|---|---|---|
-| kind | enum | yes | `match`, `article`, `product`, `event`, `video`, `profile` | public | Selects the preset and the ENT-005 fields |
+| kind | enum | yes | `generic`, `match`, `article`, `product`, `event`, `video`, `profile` | public | Selects the preset and the ENT-005 fields |
 | url | url | yes | | public | Address of the page |
 | title | string | yes, except `match` | not blank | public | Without the site name |
 | description | string | no | | public | Built from the details when missing (FR-005) |
@@ -68,6 +70,7 @@ Extra fields of ENT-001 for each kind. All are optional unless marked.
 
 | Kind | Fields | Title in tags | Built description | `og:type` | Footer |
 |---|---|---|---|---|---|
+| generic | `link` boolean, default true | `title` | site name or host | `website` | — |
 | match | `participants` (required, 1–10: `name` required, `score` string, `result` `win`/`loss`/`draw`, `avatar` Media), `status` string, `stats` (≤ 12: `label`, `value`), `competition` string, `playedAt` timestamp | `title`, else from participants (FR-006) | `status · label value · label value` | `website` | status · competition · date |
 | article | `section` string, `readingMinutes` int, `updatedAt` timestamp | `title` | `author · date` | `article` | section · reading time · date |
 | product | `price` {`amount`, `currency`}, `previousPrice`, `availability` `inStock`/`preorder`/`soldOut`, `rating` {`value`, `max`, `count`}, `brand` string | `title` | `price · availability` | `website` | brand · rating |
@@ -76,7 +79,9 @@ Extra fields of ENT-001 for each kind. All are optional unless marked.
 | profile | `handle` string, `avatar` Media, `counts` (≤ 4: `label`, `value`) | `title` | `@handle · label value` | `profile` | counts |
 
 Invariants:
+- `generic` with `link: false` omits `og:url`, the canonical link and the Discord page link. It drops explicit actions with `value.dropped`. A public URL is still required for validation and fallback text. Pictures, user text and Markdown remain public. This does not hide the original URL from clients or guarantee a tap destination. The checker still flags missing `og:url`.
 - A `score` is text, so `112.4`, `6–4 6–3` and `24` all work. The library never compares or computes scores.
+- A missing participant name prevents a reliable generated title. The preview reports the bad name and uses an explicit title if supplied. Otherwise it returns empty HTML with `title.missing` to avoid inventing a solo result. A solo match prefers the author's thumbnail when present. A profile prefers its own avatar.
 - Two participants without two scores give the title `A – B`. The `result` of a single participant stands in for a missing `status`.
 - Dates show the day as written in the timestamp, whatever the time zone of the server.
 - When there are 3 or more participants, the built title is `<first name> <score> · <n> players`, in input order, and the card lists all of them as details.
@@ -93,7 +98,7 @@ System of record: the site's code.
 | image | Media | no | | public | Used when a page has none |
 | locale | locale | no | default `en-US` | public | Number, money and date format |
 | labels | map | no | keys in §3.2 | public | Replace built-in words |
-| card | false or {`parts`, `payload`} | no | parts: `header`, `title`, `text`, `details`, `media`, `actions`, `footer` | public | `false` writes no Discord card |
+| card | boolean or {`parts`} | no | parts: `header`, `title`, `text`, `details`, `media`, `actions`, `footer` | public | `false` writes no Discord card |
 | trackingParams | string[] | no | added to the built-in list | public | FR-020 |
 | canonical | boolean | no | default true | public | `false` when the site writes its own canonical link |
 | strict | boolean | no | default false | internal | FR-004 |
@@ -116,7 +121,7 @@ Written in this order, each at most once unless noted:
 |---|---|---|
 | `og:title` | title | always |
 | `og:description`, `description` | description, plain text | always |
-| `og:url`, `link rel=canonical` | clean address (FR-020) | always; canonical can be turned off if the site writes its own |
+| `og:url`, `link rel=canonical` | clean address (FR-020) | unless `generic` with `link: false`. Site `canonical: false` omits only the canonical tag |
 | `og:type` | ENT-005 | always |
 | `og:site_name` | siteName | if set |
 | `og:locale` | locale with `_` | if set |
@@ -136,7 +141,7 @@ Parts and how they are built:
 
 | Part | Discord component | Content |
 |---|---|---|
-| header | Text, inside a Section when there is an avatar or a square picture | `**Name** @handle` or `**Site name**`, then the kind as a link to the page |
+| header | Text, inside a Section when there is an avatar or a square picture | `**Name** @handle` or `**Site name**`, then the kind as a link to the page when linking is enabled |
 | title | Text | `### title` |
 | text | Text | description, only when the input gave one |
 | details | Text | rows `**label** value`: stats, price, availability, date, venue, participants |
@@ -206,7 +211,7 @@ erDiagram
 ShareResult has no relationships.
 
 ### 3.2 Label keys
-`match`, `article`, `product`, `event`, `video`, `profile`, `price`, `was`, `inStock`, `preorder`, `soldOut`, `rating`, `when`, `where`, `online`, `postponed`, `cancelled`, `duration`, `views`, `minutesToRead`, `players`. English defaults (TBD-011).
+`generic`, `match`, `win`, `loss`, `draw`, `article`, `product`, `event`, `video`, `profile`, `price`, `was`, `inStock`, `preorder`, `soldOut`, `rating`, `when`, `where`, `online`, `postponed`, `cancelled`, `duration`, `views`, `minutesToRead`, `players`. English defaults (TBD-011).
 
 ## 4. Operations (APIs)
 
@@ -229,39 +234,40 @@ Errors: none; values are escaped whatever they hold.
 Satisfies: FR-026
 
 ### API-004 — checkHtml  (v1.0.0)
-Style: function, entry `linkylib/check`. `checkHtml(html: string, options: { url }): CheckReport`. No network.
-Errors: never throws on page content.
+Style: function, entry `linkylib/check`. `checkHtml(html: string, options: { url }): CheckReport`. No network. Status, redirects, elapsed time and media responses remain unverified.
+Errors: an invalid base URL throws `TypeError`. Page content produces findings.
 Satisfies: FR-040
 
 ### API-005 — linkylib check  (v1.0.0)
 Style: command. `linkylib check <url | file | -> [--url <address>] [--json] [--strict]`.
 Response: text report or ENT-011 on standard output; progress and problems on standard error.
 Exit: 0 no errors · 1 errors (with `--strict` also warnings) · 2 could not run (bad arguments, host not reached, unreadable file).
-Requests: GET with the agent `linkylib-check/<version>`; the page first, then its pictures and linked card. Works with `localhost` so that a site can be tested before release.
+Files and stdin require `--url` and UTF-8 up to 5 MB. `notChecked` is a state, never an exit-code error by itself.
+Requests: GET with the agent `linkylib-check/<version>`; the page first, then its linked card and up to 20 distinct media URLs. Gallery videos are probed for response type and nonempty body only. Works with `localhost` so that a site can be tested before release.
 Satisfies: FR-032 to FR-039
 
 ### API-006 — linkylib render  (v1.0.0)
 Style: command. `linkylib render [--defaults <file>] [--tags]`; PreviewInput JSON on standard input.
 Response: HTML, or the tag list as JSON with `--tags`; issues on standard error.
-Exit: 0 written · 1 nothing usable to write · 2 input is not valid.
+Exit: 0 written · 1 no usable output or strict content failure · 2 invalid arguments, file, JSON or schema.
 Satisfies: FR-029
 
 ### API-007 — share, attachShare  (v1.0.0)
 Style: browser functions, entry `linkylib/share`.
-`share({ url?, title?, text? }): Promise<ShareResult>`; `attachShare(button, options?): () => void` (the result disconnects it).
+`share({ url?, title?, text?, trackingParams? }): Promise<ShareResult>`; `attachShare(button, options?): () => void` (the result disconnects it).
 Errors: never rejects; `failed` is a status.
 Satisfies: FR-041 to FR-043
 
 ### API-008 — LinkPreview  (v1.0.0)
-Style: React component, entry `linkylib/react`. `<LinkPreview output={PreviewOutput} />`. Server or build rendering only.
+React 19 component, entry `linkylib/react`. `<LinkPreview output={PreviewOutput} />`. Server or build rendering only.
 Satisfies: FR-027
 
 ### API-009 — toNextMetadata, DiscordCardScript  (v1.0.0)
-Style: function plus component, entry `linkylib/next`. `toNextMetadata(output): Metadata` for `generateMetadata`; `<DiscordCardScript output />` in the page, because Next.js metadata cannot hold the card script.
+Next.js 16 App Router functions and component, entry `linkylib/next`. `toNextMetadata(output): Metadata` for `generateMetadata`; `toNextViewport(output): Viewport` carries the theme colour separately. Render `<DiscordCardScript output={output} />` in the page because Next.js metadata cannot hold the card script.
 Satisfies: FR-028
 
 ### API-010 — preview.schema.json  (v1.0.0)
-Style: file in the package, `linkylib/schema`. JSON Schema 2020-12 of ENT-001.
+Style: file in the package, `linkylib/schema`. JSON Schema 2020-12 for the structure of ENT-001. `$defs.SiteDefaults` describes the defaults file. The generator checks content such as URLs and timestamps.
 Satisfies: IR-004
 
 ## 5. Error model
@@ -270,6 +276,7 @@ Issue and finding shape: ENT-010. `PreviewError extends Error` has `code` plus `
 | Code | Level | Meaning |
 |---|---|---|
 | `url.invalid` | error | Page address missing, relative, or not http(s) |
+| `defaults.invalid` | error | Invalid site default, ignored in normal mode. Strict configuration fails at setup |
 | `kind.unknown` | error | The kind is not known; standard tags are written when there is a title, but no card |
 | `title.missing` | error | No title and none could be built |
 | `card.omitted` | error | The card could not be made valid; standard tags remain |
@@ -292,7 +299,7 @@ What each app reads and its published limits, read 2026-12-27 (sources R1 to R8 
 | Rule id | Level | Rule | Source |
 |---|---|---|---|
 | `page.tags` | error | The HTML sent by the server has `og:title` (FR-034) | R8 |
-| `page.image` | error | Every preview picture answers with status 2xx | R8 |
+| `page.image` | error | A preview picture must have a usable URL, load successfully, and return a nonempty supported picture. Unknown dimensions without a confirmed failure produce `notChecked` | R8 |
 
 ### 7.1 Discord component embed (R1)
 | Rule id | Level | Rule |

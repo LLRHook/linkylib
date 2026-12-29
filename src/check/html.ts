@@ -2,7 +2,7 @@ import { Parser } from 'htmlparser2';
 import { byteLength } from '../text.ts';
 
 export interface MetaTag {
-  /** `name` when present, else `property`, in lower case. */
+  /** `name` or `property`, in lower case. */
   key: string;
   content: string;
   inHead: boolean;
@@ -14,6 +14,8 @@ export interface PageTags {
   metas: MetaTag[];
   /** Text of the inline Discord card, exactly as written. */
   card?: string;
+  /** Unsupported `type` attribute of an inline Discord card script, or `""` when missing. */
+  cardType?: string;
   /** Address of a linked Discord card, as written. */
   cardLink?: string;
   hasOembed: boolean;
@@ -39,6 +41,7 @@ const CARD_TYPES = new Set(['application/json', 'application/vnd.discord.compone
 export function readTags(html: string): PageTags {
   const page: PageTags = { metas: [], hasOembed: false };
   let inHead = true;
+  let templates = 0;
   let card: string | undefined;
   let countedTo = 0;
   let bytes = 0;
@@ -50,34 +53,46 @@ export function readTags(html: string): PageTags {
 
   const parser = new Parser({
     onopentag(name, attributes) {
+      if (name === 'template') templates++;
+      if (templates) return;
       if (!HEAD_TAGS.has(name)) inHead = false;
       const type = attributes.type?.trim().toLowerCase() ?? '';
       if (name === 'meta') {
-        const key = (attributes.name || attributes.property)?.trim().toLowerCase();
-        if (key) {
+        const keys = [attributes.name, attributes.property]
+          .map((value) => value?.trim().toLowerCase())
+          .filter((value): value is string => Boolean(value));
+        if (keys.length) {
           const endByte = bytesUpTo(parser.endIndex + 1);
-          page.metas.push({ key, content: attributes.content?.trim() ?? '', inHead, endByte });
+          const content = attributes.content?.trim() ?? '';
+          for (const key of new Set(keys)) {
+            page.metas.push({ key, content, inHead, endByte });
+          }
         }
         const target = /url\s*=\s*['"]?([^'"]+)/i.exec(attributes.content ?? '')?.[1];
-        if (attributes['http-equiv']?.toLowerCase() === 'refresh' && target) page.refresh ??= target.trim();
+        if (attributes['http-equiv']?.trim().toLowerCase() === 'refresh' && target)
+          page.refresh ??= target.trim();
       } else if (name === 'link') {
         const rel = attributes.rel?.toLowerCase().split(/\s+/) ?? [];
-        if (rel.includes('discord:component-embed') && attributes.href)
-          page.cardLink ??= attributes.href.trim();
+        if (rel.includes('discord:component-embed')) {
+          page.cardLink ??= attributes.href?.trim() ?? '';
+        }
         if (type === 'application/json+oembed') page.hasOembed = true;
       } else if (
         name === 'script' &&
         attributes.id === 'discord:component-embed' &&
-        CARD_TYPES.has(type) &&
-        page.card === undefined
+        page.card === undefined &&
+        page.cardType === undefined
       ) {
-        card = '';
+        if (CARD_TYPES.has(type)) card = '';
+        else page.cardType = type;
       }
     },
     ontext(text) {
       if (card !== undefined) card += text;
     },
     onclosetag(name) {
+      if (name === 'template') templates--;
+      if (templates) return;
       if (name === 'head') inHead = false;
       if (name === 'script' && card !== undefined) {
         page.card = card;
@@ -93,7 +108,13 @@ export function readTags(html: string): PageTags {
 export const firstMeta = (page: PageTags, key: string): MetaTag | undefined =>
   page.metas.find((meta) => meta.key === key && meta.content);
 
-const IMAGE_KEYS = new Set(['og:image', 'og:image:url', 'og:image:secure_url', 'twitter:image']);
+const IMAGE_KEYS = new Set([
+  'og:image',
+  'og:image:url',
+  'og:image:secure_url',
+  'twitter:image',
+  'twitter:image:src',
+]);
 
 /** Addresses of the preview pictures as written, without repeats. */
 export const pictureAddresses = (page: PageTags): string[] => [

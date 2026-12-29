@@ -31,6 +31,8 @@ flowchart LR
 The visitor sends only a link. The chat app then fetches the page and reads its tags. linkylib runs inside the site's own server or build and has no connection to the chat apps. A mobile app takes part by sharing a link to such a page.
 
 ## 4. Containers and components (C4 level 2)
+
+This is the target design. [Release checks](RELEASE_CHECKS.md) separate implemented entry points, framework adapters and missing verification.
 ```mermaid
 flowchart TB
   subgraph pkg[npm package linkylib]
@@ -74,18 +76,18 @@ flowchart TB
 | CMP-011 | Examples, demo, docs | One example per set-up, public demo pages, README, mobile guide | §4.1 package | — | web pages | CMP-001 |
 | CMP-012 | Release and drift pipeline | Tests on every runtime, size gate, publishing, weekly look at the rule sources | GitHub Actions | — | npm releases | all |
 
-Boundary rule: CMP-001 to CMP-006 import nothing from `node:` or the browser. Only CMP-008 opens network connections. CI enforces both.
+Boundary rule: CMP-001 to CMP-006 import nothing from `node:` or the browser. Only CMP-008 opens network connections. Tests check imports in the core and guard the share helper against network API calls.
 
 ### 4.1 Stack decision
 Decided by: ADR-001 (Accepted) · Layout: single tier at `.` · Root runner: none (npm scripts) · Checked: 2026-12-27
 
 | Tier | Path | CMP | Kind | Language | Framework | Build / package manager | Test layers (runner) | Lint / format / type | Data stores | Run shape |
 |---|---|---|---|---|---|---|---|---|---|---|
-| package | . | CMP-001 to CMP-012 | library + CLI | TypeScript 7.1 | none | tsdown 0.23 / npm on Node 26 LTS | unit, golden, property (Vitest 5.1, fast-check 5.0); integration (Vitest against a local HTTP server and built examples); browser (Vitest browser mode with Playwright); a11y (axe) | Biome 2.6; `tsc`; publint 0.3; `@arethetypeswrong/cli` 0.18 | none | imported, or `npx linkylib` |
+| package | . | CMP-001 to CMP-012 | library + CLI | TypeScript 7.1 | none | tsdown 0.23 / npm on Node 26 LTS | unit, golden, property (Vitest 5.1, fast-check 5.0); integration (Vitest against a local HTTP server and built examples); browser and accessibility checks (Playwright, axe) | Biome 2.6; `tsc`; publint 0.3; `@arethetypeswrong/cli` 0.18 | none | imported, or `node dist/cli.js` after building |
 
 Peer ranges agree: tsdown 0.23 accepts TypeScript 7 and publint 0.3. Local development also works on Node 24 (24.11 or newer, needed by tsdown). The second-opinion card test (ADR-003) names Node 24.22 or 26.12 as its minimum but also runs on 24.15, so it is never skipped.
 
-Entry points: `linkylib` (core), `linkylib/check`, `linkylib/share`, `linkylib/react`, `linkylib/next`, `linkylib/schema`, command `linkylib`.
+Entry points: `linkylib` (core), `linkylib/check`, `linkylib/share`, `linkylib/schema`, command `linkylib`. `linkylib/react` and `linkylib/next` use optional framework peers.
 
 ## 5. Runtime views
 
@@ -182,10 +184,10 @@ There is no server, database, tenancy or scaling unit of our own. Expected run c
 - Discord text: formatting characters are escaped in CMP-003 (FR-015).
 - The checker's network part is in the command only, so installing the library does not put a "fetch any address" function on a server (ADR-006).
 - Terminal output: control characters from a page are removed before printing.
-- Publishing: from CI with npm trusted publishing and provenance; no long-lived npm token.
+- Trusted publishing from CI with npm provenance remains a release requirement. The manual publish workflow accepts only the exact release candidate on main and uses the `next` tag.
 
 ### 7.2 Observability (logs, metrics, traces, alerts)
-The library writes no logs. Sites can log `issues` by code (NFR-017). `npm run rules:drift` looks up the wording of every rule on its source page. A weekly job runs it and opens one repository issue when wording is gone or a rule was last compared more than 90 days ago. The job itself starts with the public repository.
+The library writes no logs. Sites can log `issues` by code (NFR-017). `npm run rules:drift` looks up the wording of every rule on its source page. The weekly workflow fails on missing wording, unreadable sources or stale dates. A separate issue job opens one review issue on scheduled failures when none is open. Pages and candidate publishing both depend on the test and example jobs.
 
 ### 7.3 Error handling and resilience (timeouts, retries, idempotency)
 Content problems are returned as issues (ADR-005). The checker uses one 10 s budget for the page with its pictures, no retries, and never reports `ok` for something it could not measure.

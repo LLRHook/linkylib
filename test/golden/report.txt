@@ -14,7 +14,9 @@ iMessage    ok
 Slack       ok
 Facebook    ok
 LinkedIn    ok
-X           not checked (no published rules)
-Telegram    not checked (no published rules)
+X           not checked (no confirmed rules in linkylib)
+Telegram    not checked (no confirmed rules in linkylib)
+Signal      not checked (no confirmed rules in linkylib)
+Teams       not checked (no confirmed rules in linkylib)
 
 1 error, 0 warnings. Based on published rules, not on a real post.

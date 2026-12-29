@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+build/
+.svelte-kit/
+.nuxt/
+.output/
+astro/public/match.jpg
+nuxt/public/match.jpg
+sveltekit/static/match.jpg

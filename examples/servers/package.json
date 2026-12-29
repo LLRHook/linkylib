@@ -1,0 +1,27 @@
+{
+  "name": "linkylib-server-examples",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start:express": "node express/server.mjs",
+    "start:hono": "node hono/server.mjs",
+    "start:worker": "node worker/server.mjs",
+    "test:express": "node --test test/express.test.mjs",
+    "test:hono": "node --test test/hono.test.mjs",
+    "test:worker": "node --test test/worker.test.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.2.0",
+    "express": "5.3.0",
+    "hono": "5.0.6",
+    "linkylib": "file:../.."
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "miniflare": "5.20261217.1"
+  }
+}

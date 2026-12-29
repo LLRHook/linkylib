@@ -10,6 +10,8 @@ const NAMES: Record<Platform, string> = {
   linkedin: 'LinkedIn',
   x: 'X',
   telegram: 'Telegram',
+  signal: 'Signal',
+  teams: 'Teams',
 };
 
 /** Text from a page must not be able to control the terminal. */

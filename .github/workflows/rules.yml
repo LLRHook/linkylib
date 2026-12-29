@@ -1,0 +1,39 @@
+name: Platform rule review
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 8 * * 1"
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm run rules:drift
+  notify:
+    needs: rules
+    if: failure() && github.event_name == 'schedule' && needs.rules.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    concurrency: linkylib-drift-issue
+    permissions:
+      issues: write
+    steps:
+      - name: Open one issue for unresolved rule changes or unreadable sources
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title='Review link preview platform rules'
+          open=$(gh issue list --state open --search '"Review link preview platform rules" in:title' --json title --jq '.[].title')
+          if ! grep -Fxq "$title" <<< "$open"; then
+            gh issue create --title "$title" --body "Review the [weekly check]($RUN_URL). Compare flagged rules with the linked sources and confirm dates before closing."
+          fi

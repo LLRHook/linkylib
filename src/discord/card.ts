@@ -4,7 +4,7 @@ import { type CleanMedia, ratio } from '../media.ts';
 import type { Content, Row } from '../presets/content.ts';
 import { LIMITS } from '../rules.ts';
 import { byteLength, cut, escapeMarkdown } from '../text.ts';
-import type { DiscordCard, DiscordComponent, Tag } from '../types.ts';
+import type { Action, DiscordCard, DiscordComponent, Part, Tag } from '../types.ts';
 import { validateCard } from './validate.ts';
 
 const text = (content: string): DiscordComponent => ({ type: 10, content });
@@ -16,6 +16,7 @@ const picture = (media: CleanMedia): Record<string, unknown> => ({
 
 /** What is left of the content after shortening. */
 interface Draft {
+  actions: Action[];
   gallery: CleanMedia[];
   text: string;
   rows: Row[];
@@ -28,24 +29,40 @@ function header(content: Content): string {
     ? [`**${escapeMarkdown(author.name)}**`, author.handle && `@${escapeMarkdown(author.handle)}`]
     : [content.siteName && `**${escapeMarkdown(cut(content.siteName, LIMITS.siteName))}**`];
   // Round brackets would end the link early.
-  const address = content.url.replace(/\(/g, '%28').replace(/\)/g, '%29');
-  return [...who, `[${content.label}](${address})`].filter(Boolean).join(' ');
+  const address = content.url?.replace(/\(/g, '%28').replace(/\)/g, '%29');
+  return [...who, address && `[${escapeMarkdown(content.label)}](${address})`].filter(Boolean).join(' ');
 }
 
 function build(content: Content, draft: Draft, thumbnail: CleanMedia | undefined): DiscordCard {
-  const top = [text(header(content)), text(`### ${escapeMarkdown(content.title)}`)];
-  const components: DiscordComponent[] = thumbnail
-    ? [{ type: 9, components: top, accessory: { type: 11, ...picture(thumbnail) } }]
-    : top;
-  if (draft.text) components.push(text(content.textIsMarkdown ? draft.text : escapeMarkdown(draft.text)));
+  const parts = new Map<Part, DiscordComponent>();
+  const heading = header(content);
+  if (heading) parts.set('header', text(heading));
+  parts.set('title', text(`### ${escapeMarkdown(content.title)}`));
+  if (draft.text) parts.set('text', text(content.textIsMarkdown ? draft.text : escapeMarkdown(draft.text)));
   if (draft.rows.length) {
     const rows = draft.rows.map(({ label, value }) =>
       `**${escapeMarkdown(label)}** ${escapeMarkdown(value)}`.trim(),
     );
-    components.push(text(rows.join('\n')));
+    parts.set('details', text(rows.join('\n')));
   }
-  if (draft.gallery.length) components.push({ type: 12, items: draft.gallery.map(picture) });
-  if (draft.footer.length) components.push(text(`-# ${draft.footer.map(escapeMarkdown).join(' · ')}`));
+  if (draft.gallery.length) parts.set('media', { type: 12, items: draft.gallery.map(picture) });
+  if (draft.actions.length) {
+    parts.set('actions', {
+      type: 1,
+      components: draft.actions.map(({ label, url }) => ({ type: 2, style: 5, label, url })),
+    });
+  }
+  if (draft.footer.length) parts.set('footer', text(`-# ${draft.footer.map(escapeMarkdown).join(' · ')}`));
+  const components = content.parts.flatMap((part) => parts.get(part) ?? []);
+  if (thumbnail) {
+    const at = components.findIndex((part) => part === parts.get('header') || part === parts.get('title'));
+    if (at >= 0) {
+      const count =
+        components[at] === parts.get('header') && components[at + 1] === parts.get('title') ? 2 : 1;
+      const top = components.splice(at, count);
+      components.splice(at, 0, { type: 9, components: top, accessory: { type: 11, ...picture(thumbnail) } });
+    }
+  }
   return {
     component: {
       type: 17,
@@ -87,6 +104,10 @@ function shorteningSteps(draft: Draft, pictures: number): (() => string | undefi
     cutRows(6),
     cutRows(3),
     dropFooter,
+    ...draft.actions.map(() => () => {
+      draft.actions = draft.actions.slice(0, -1);
+      return 'actions';
+    }),
     cutText(0),
     cutRows(0),
   ];
@@ -97,15 +118,20 @@ export function discordCard(
   content: Content,
   issues: Issues,
 ): { card: DiscordCard; bytes: number } | undefined {
-  const { image } = content;
-  const square = image && (ratio(image) ?? LIMITS.wideRatio) < LIMITS.wideRatio;
-  const thumbnail = content.avatar ?? (square ? image : undefined);
+  const image = content.file ?? content.image;
+  const square = image && !content.file && (ratio(image) ?? LIMITS.wideRatio) < LIMITS.wideRatio;
+  const thumbnail =
+    content.parts.includes('media') &&
+    (content.parts.includes('title') || (content.parts.includes('header') && header(content)))
+      ? (content.avatar ?? (square ? image : undefined))
+      : undefined;
   const main = image && image !== thumbnail ? [image] : [];
   const draft: Draft = {
-    gallery: [...main, ...content.images],
-    text: content.text,
-    rows: content.rows,
-    footer: content.footer,
+    gallery: content.parts.includes('media') ? [...main, ...content.images] : [],
+    text: content.parts.includes('text') ? content.text : '',
+    rows: content.parts.includes('details') ? content.rows : [],
+    footer: content.parts.includes('footer') ? content.footer : [],
+    actions: content.parts.includes('actions') ? content.actions : [],
   };
 
   const shortened = new Set<string>();

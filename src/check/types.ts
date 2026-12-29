@@ -27,6 +27,14 @@ export interface PictureFacts {
   url: string;
   /** HTTP status, when the server answered. */
   status?: number;
+  /** HTTP Content-Type header, when the server answered. */
+  contentType?: string;
+  /** The picture could not be reached over the network. */
+  unreachable?: boolean;
+  /** The picture exceeded the redirect limit. */
+  tooManyRedirects?: boolean;
+  /** The time budget ran out while loading this picture. */
+  timedOut?: boolean;
   bytes?: number;
   /** The file is larger than `bytes`: reading stopped there. */
   truncated?: boolean;
@@ -35,6 +43,23 @@ export interface PictureFacts {
   width?: number;
   height?: number;
   /** Why something could not be measured. */
+  problem?: string;
+}
+
+/** A Discord card loaded from `<link rel="discord:component-embed">`. */
+export interface LinkedCardFacts {
+  text?: string;
+  /** HTTP status, when the server answered. */
+  status?: number;
+  /** Final URL reached after redirects, or a disallowed redirect target. */
+  finalUrl?: string;
+  /** The linked card could not be reached over the network. */
+  unreachable?: boolean;
+  /** The linked card exceeded the redirect limit. */
+  tooManyRedirects?: boolean;
+  /** The time budget ran out while loading the linked card. */
+  timedOut?: boolean;
+  /** Why the linked card could not be read. */
   problem?: string;
 }
 
@@ -55,5 +80,5 @@ export interface PageFacts {
   pageTruncated?: boolean;
   pictures?: ReadonlyMap<string, PictureFacts>;
   /** JSON of a card that the page only links to. */
-  linkedCard?: { text?: string; problem?: string };
+  linkedCard?: LinkedCardFacts;
 }

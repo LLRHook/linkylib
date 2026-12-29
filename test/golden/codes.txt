@@ -1,8 +1,10 @@
 url.invalid
+defaults.invalid
 kind.unknown
 title.missing
 card.omitted
 card.shortened
+card.part.unknown
 image.missing
 image.alt.missing
 value.shortened

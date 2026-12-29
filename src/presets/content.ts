@@ -1,4 +1,5 @@
 import type { CleanMedia } from '../media.ts';
+import type { Action, Part } from '../types.ts';
 
 export interface Row {
   label: string;
@@ -7,8 +8,12 @@ export interface Row {
 
 /** What a preset makes of an input. The encoders know nothing about kinds. */
 export interface Content {
-  /** Clean address of the page. */
-  url: string;
+  /** Clean page address, absent when generated links are disabled. */
+  url?: string;
+  actions: Action[];
+  parts: readonly Part[];
+  file?: CleanMedia;
+  article?: Record<string, string>;
   title: string;
   /** Never empty. */
   description: string;
@@ -31,6 +36,10 @@ export interface Content {
 
 /** The parts that differ by kind. */
 export interface Preset {
+  author?: { name: string; handle: string };
+  image?: CleanMedia;
+  file?: CleanMedia;
+  article?: Record<string, string>;
   label: string;
   ogType: string;
   title: string;

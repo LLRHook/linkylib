@@ -1,3 +1,4 @@
+import { parseAddress } from '../address.ts';
 import { type PlatformRule, RULES } from '../rules.ts';
 
 export interface CardProblem {
@@ -10,6 +11,7 @@ export interface CardProblem {
 }
 
 type Json = Record<string, unknown>;
+export type CardMedia = Map<string, 'thumbnail' | 'gallery'>;
 
 const BUTTON_KEYS = new Set(['id', 'type', 'url', 'style', 'label', 'emoji', 'disabled']);
 const MENU_KEYS = new Set([...BUTTON_KEYS, 'description']);
@@ -23,14 +25,11 @@ const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 const length = (value: unknown): number => (typeof value === 'string' ? value.length : 0);
 
 const isAddress = (value: unknown, max: number): boolean =>
-  typeof value === 'string' &&
-  value.length <= max &&
-  !/\s/.test(value) &&
-  /^https?:\/\//i.test(value) &&
-  URL.canParse(value);
+  typeof value === 'string' && value.length <= max && !/\s/.test(value) && parseAddress(value) !== undefined;
 
 /** Walks a card and collects every broken rule. */
 class Walker {
+  readonly picturesToCheck: CardMedia = new Map();
   readonly problems: CardProblem[] = [];
   components = 0;
   pictures = 0;
@@ -78,7 +77,7 @@ class Walker {
         this.add(RULES.cardTypes, path, 'A text part is empty.');
       }
     } else if (type === 11) {
-      this.media(item, path);
+      this.media(item, path, 'thumbnail');
     } else if (type === 12) {
       this.gallery(list(item.items), path);
     } else if (type === 17) {
@@ -107,7 +106,7 @@ class Walker {
     this.pictures += items.length;
     if (!items.length) this.add(RULES.cardGallery, path, 'A gallery has no pictures.');
     for (const [index, item] of items.entries()) {
-      this.media(isObject(item) ? item : {}, `${path}.items.${index}`);
+      this.media(isObject(item) ? item : {}, `${path}.items.${index}`, 'gallery');
     }
   }
 
@@ -116,13 +115,23 @@ class Walker {
     this.add(rule, path, `${what} needs 1 to ${max} entries.`, String(count), String(max));
   }
 
-  private media(item: Json, path: string): void {
+  private media(item: Json, path: string, role: 'thumbnail' | 'gallery'): void {
     if (!isObject(item.media) || !isAddress(item.media.url, 2_048)) {
       this.add(
         RULES.cardMedia,
         path,
         'A picture has no usable http or https address of at most 2,048 characters.',
       );
+    } else {
+      const url = new URL(item.media.url as string);
+      if (/\.(svg|bmp|tiff?|ico|heic|pdf|html?)$/i.test(url.pathname)) {
+        this.add(RULES.cardMedia, path, 'The card uses an unsupported media format.');
+      } else if (this.picturesToCheck.get(url.href) !== 'thumbnail') {
+        this.picturesToCheck.set(url.href, role);
+      }
+    }
+    if (item.description !== undefined && typeof item.description !== 'string') {
+      this.add(RULES.cardMedia, path, 'An alt text must be a string.');
     }
     const alt = length(item.description);
     if (alt > 1_024) {
@@ -159,7 +168,7 @@ class Walker {
  * Checks a card against Discord's published rules. The size is checked by the caller,
  * because only the caller knows the text as written in the page.
  */
-export function validateCard(payload: unknown): CardProblem[] {
+export function validateCard(payload: unknown, pictures?: CardMedia): CardProblem[] {
   const walker = new Walker();
   const root = isObject(payload) ? payload.component : undefined;
   if (!isObject(root) || root.type !== 17) {
@@ -194,6 +203,9 @@ export function validateCard(payload: unknown): CardProblem[] {
       String(walker.pictures),
       String(gallery),
     );
+  }
+  if (pictures && !walker.problems.length) {
+    for (const [url, role] of walker.picturesToCheck) pictures.set(url, role);
   }
   return walker.problems;
 }

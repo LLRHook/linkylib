@@ -1,5 +1,18 @@
 {
-  "files": { "includes": ["**", "!dist", "!demo/dist", "!coverage", "!.vv", "!**/*.md"] },
+  "files": {
+    "includes": [
+      "**",
+      "!dist",
+      "!demo/dist",
+      "!coverage",
+      "!.vv",
+      "!**/*.md",
+      "!examples/next/.next",
+      "!examples/next/out",
+      "!examples/sites",
+      "!examples/servers"
+    ]
+  },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
   "javascript": { "formatter": { "quoteStyle": "single" } }
 }
