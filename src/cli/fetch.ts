@@ -1,8 +1,10 @@
-import { cardLinkAllowed, resolveAddress } from '../check/evaluate.ts';
+import { cardLinkAllowed, isHtmlContentType, resolveAddress } from '../check/evaluate.ts';
 import { pictureAddresses, readTags } from '../check/html.ts';
-import { measure } from '../check/picture.ts';
-import type { PageFacts, PictureFacts } from '../check/types.ts';
+import { isNonImageContentType, measure, mediaType } from '../check/picture.ts';
+import type { LinkedCardFacts, PageFacts, PictureFacts } from '../check/types.ts';
+import { type CardMedia, validateCard } from '../discord/validate.ts';
 import { RULES } from '../rules.ts';
+import { byteLength } from '../text.ts';
 import { VERSION } from '../version.ts';
 
 const MAX_PAGE = 5_000_000;
@@ -22,7 +24,20 @@ interface Answer {
 
 class TooManyRedirects extends Error {}
 
-async function get(address: string, accept: string, signal: AbortSignal): Promise<Answer> {
+class DisallowedRedirect extends Error {
+  readonly target: string;
+  constructor(target: string) {
+    super('redirected off this site');
+    this.target = target;
+  }
+}
+
+async function get(
+  address: string,
+  accept: string,
+  signal: AbortSignal,
+  allowRedirect?: (next: string) => boolean,
+): Promise<Answer> {
   let url = address;
   for (let redirects = 0; ; redirects += 1) {
     const response = await fetch(url, {
@@ -35,6 +50,7 @@ async function get(address: string, accept: string, signal: AbortSignal): Promis
     await response.body?.cancel();
     const next = resolveAddress(location, url);
     if (!next) return { response, url, redirects };
+    if (allowRedirect && !allowRedirect(next)) throw new DisallowedRedirect(next);
     if (redirects === MAX_REDIRECTS) throw new TooManyRedirects();
     url = next;
   }
@@ -81,41 +97,61 @@ const reason = (error: unknown): string => {
   return typeof code === 'string' ? code : cause instanceof Error ? cause.message : String(cause);
 };
 
-async function readPicture(url: string, signal: AbortSignal): Promise<PictureFacts> {
+async function readPicture(url: string, signal: AbortSignal, gallery: boolean): Promise<PictureFacts> {
   try {
-    const { response } = await get(url, 'image/*', signal);
-    if (!response.ok) {
+    const { response } = await get(url, gallery ? 'image/*,video/*' : 'image/*', signal);
+    const contentType = response.headers.get('content-type') ?? '';
+    if (response.ok && gallery && mediaType(contentType).startsWith('video/')) {
+      // Check availability without downloading a movie. No playback or codec claims.
+      const { data, truncated } = await read(response, 1);
+      return { url, status: response.status, contentType, bytes: data.length, truncated };
+    }
+    if (!response.ok || isNonImageContentType(contentType)) {
       await response.body?.cancel();
-      return { url, status: response.status };
+      return { url, status: response.status, contentType };
     }
     const { data, truncated } = await read(response, MAX_FILE);
     return {
       url,
       status: response.status,
+      contentType,
       bytes: data.length,
       ...(truncated ? { truncated } : {}),
       ...measure(data),
     };
   } catch (error) {
-    if (signal.aborted) return { url, problem: 'it did not load in time' };
-    return { url, problem: error instanceof TooManyRedirects ? 'it redirects too often' : reason(error) };
+    if (signal.aborted) return { url, timedOut: true, problem: 'it did not load in time' };
+    if (error instanceof TooManyRedirects) {
+      return { url, tooManyRedirects: true, problem: 'it redirects too often' };
+    }
+    return { url, unreachable: true, problem: reason(error) };
   }
 }
 
 async function readLinkedCard(
   url: string,
+  pageFinalUrl: string,
   signal: AbortSignal,
-): Promise<{ text?: string; problem?: string }> {
+): Promise<LinkedCardFacts> {
   try {
-    const { response } = await get(url, 'application/json', signal);
+    const { response, url: finalUrl } = await get(url, 'application/json', signal, (next) =>
+      cardLinkAllowed(next, pageFinalUrl),
+    );
     if (!response.ok) {
       await response.body?.cancel();
-      return { problem: `status ${response.status}` };
+      return { status: response.status, finalUrl };
     }
     const { data } = await read(response, MAX_PAGE);
-    return { text: new TextDecoder().decode(data) };
+    return { status: response.status, finalUrl, text: new TextDecoder().decode(data) };
   } catch (error) {
-    return { problem: signal.aborted ? 'it did not load in time' : reason(error) };
+    if (error instanceof DisallowedRedirect) {
+      return { finalUrl: error.target, problem: 'redirected off this site' };
+    }
+    if (signal.aborted) return { timedOut: true, problem: 'it did not load in time' };
+    if (error instanceof TooManyRedirects) {
+      return { tooManyRedirects: true, problem: 'it redirects too often' };
+    }
+    return { unreachable: true, problem: reason(error) };
   }
 }
 
@@ -124,8 +160,23 @@ export async function loadPage(requestedUrl: string, budgetMs: number = BUDGET_M
   const signal = AbortSignal.timeout(budgetMs);
   let answer: Answer;
   let body: Awaited<ReturnType<typeof read>>;
+  let contentType = '';
+  let attachment = false;
   try {
     answer = await get(requestedUrl, 'text/html,application/xhtml+xml', signal);
+    contentType = answer.response.headers.get('content-type') ?? '';
+    attachment = /^\s*attachment/i.test(answer.response.headers.get('content-disposition') ?? '');
+    if (!answer.response.ok || !isHtmlContentType(contentType) || attachment) {
+      await answer.response.body?.cancel();
+      return {
+        requestedUrl,
+        finalUrl: answer.url,
+        redirects: answer.redirects,
+        status: answer.response.status,
+        contentType,
+        attachment,
+      };
+    }
     body = await read(answer.response, MAX_PAGE);
   } catch (error) {
     if (error instanceof TooManyRedirects) {
@@ -136,7 +187,6 @@ export async function loadPage(requestedUrl: string, budgetMs: number = BUDGET_M
   }
 
   const { response, url: finalUrl, redirects } = answer;
-  const contentType = response.headers.get('content-type') ?? '';
   const html = decode(body.data, contentType);
   const facts: PageFacts = {
     requestedUrl,
@@ -144,24 +194,40 @@ export async function loadPage(requestedUrl: string, budgetMs: number = BUDGET_M
     redirects,
     status: response.status,
     contentType,
-    attachment: /^\s*attachment/i.test(response.headers.get('content-disposition') ?? ''),
+    attachment,
     html,
     pageBytes: body.data.length,
     pageTruncated: body.truncated,
   };
-  if (!response.ok) return facts;
 
   const tags = readTags(html);
   const addresses = pictureAddresses(tags)
     .map((address) => resolveAddress(address, finalUrl))
     .filter((address) => address !== undefined);
-  const wantsCard = tags.card === undefined && tags.cardLink && cardLinkAllowed(tags.cardLink, finalUrl);
-  const [pictures, linkedCard] = await Promise.all([
-    Promise.all(
-      [...new Set(addresses)].slice(0, MAX_PICTURES).map((address) => readPicture(address, signal)),
-    ),
-    wantsCard ? readLinkedCard(tags.cardLink as string, signal) : undefined,
-  ]);
+  const requests = new Map<string, Promise<PictureFacts>>();
+  const load = (url: string, gallery = false) => {
+    if (requests.size < MAX_PICTURES && !requests.has(url))
+      requests.set(url, readPicture(url, signal, gallery));
+  };
+  for (const address of addresses) load(address);
+  const linkedCard =
+    tags.card === undefined &&
+    tags.cardType === undefined &&
+    tags.cardLink &&
+    cardLinkAllowed(tags.cardLink, finalUrl)
+      ? await readLinkedCard(tags.cardLink, finalUrl, signal)
+      : undefined;
+  const json = tags.card ?? linkedCard?.text;
+  if (json && byteLength(json) <= (RULES.cardBytes.limit as number)) {
+    const urls: CardMedia = new Map();
+    try {
+      validateCard(JSON.parse(json), urls);
+    } catch {
+      // The evaluator reports malformed JSON. Never fetch URLs from an invalid card.
+    }
+    for (const [url, role] of urls) load(url, role === 'gallery');
+  }
+  const pictures = await Promise.all(requests.values());
   return {
     ...facts,
     pictures: new Map(pictures.map((picture) => [picture.url, picture])),

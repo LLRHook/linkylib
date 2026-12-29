@@ -1,10 +1,11 @@
-import { type CardProblem, validateCard } from '../discord/validate.ts';
+import { type CardMedia, type CardProblem, validateCard } from '../discord/validate.ts';
 import { worstFirst } from '../issues.ts';
-import { type PlatformRule, RULES } from '../rules.ts';
+import { MEDIA_TYPES, type PlatformRule, RULES } from '../rules.ts';
 import { byteLength } from '../text.ts';
 import type { Issue, Platform } from '../types.ts';
 import { VERSION } from '../version.ts';
 import { firstMeta, type PageTags, pictureAddresses, readTags } from './html.ts';
+import { isNonImageContentType, mediaType } from './picture.ts';
 import type { CheckReport, PageFacts, PictureFacts, PlatformResult } from './types.ts';
 
 const PLATFORMS: readonly Platform[] = [
@@ -16,6 +17,8 @@ const PLATFORMS: readonly Platform[] = [
   'linkedin',
   'x',
   'telegram',
+  'signal',
+  'teams',
 ];
 
 /** Bytes in the unit a person would use. Rounds away from the limit so that both never look equal. */
@@ -59,7 +62,7 @@ class Results {
   platforms(): Record<Platform, PlatformResult> {
     const withRules = new Set(Object.values(RULES).map((rule: PlatformRule) => rule.platform));
     const result = (platform: Platform): PlatformResult => {
-      if (!withRules.has(platform)) return { state: 'notChecked', reason: 'no published rules' };
+      if (!withRules.has(platform)) return { state: 'notChecked', reason: 'no confirmed rules in linkylib' };
       const levels = this.findings
         .filter((finding) => !finding.platform || finding.platform === platform)
         .map((finding) => finding.level);
@@ -79,15 +82,28 @@ class Results {
 export function resolveAddress(address: string, base: string): string | undefined {
   if (!URL.canParse(address, base)) return undefined;
   const url = new URL(address, base);
+  if (url.username || url.password) return undefined;
   return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : undefined;
 }
 
+/** True when the Content-Type is HTML or XHTML. */
+export function isHtmlContentType(contentType: string): boolean {
+  const type = mediaType(contentType);
+  return type === 'text/html' || type === 'application/xhtml+xml';
+}
+
+const isIpHost = (host: string): boolean => /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.startsWith('[');
+
 /** Discord reads a linked card only from the same host, a subdomain or a parent domain. */
 export function cardLinkAllowed(link: string, page: string): boolean {
-  if (!/^https?:\/\//i.test(link) || !URL.canParse(link)) return false;
-  const card = new URL(link).hostname;
+  if (!/^https?:\/\//i.test(link) || !URL.canParse(link) || !URL.canParse(page)) return false;
+  const address = new URL(link);
+  if (address.username || address.password) return false;
+  const card = address.hostname;
   const site = new URL(page).hostname;
-  return card === site || card.endsWith(`.${site}`) || (card.includes('.') && site.endsWith(`.${card}`));
+  if (card === site) return true;
+  if (isIpHost(card) || isIpHost(site)) return false;
+  return card.endsWith(`.${site}`) || (card.includes('.') && site.endsWith(`.${card}`));
 }
 
 /** Rules about how the page was answered. Returns false when there is no page to look at. */
@@ -97,16 +113,16 @@ function checkAnswer(facts: PageFacts, results: Results): boolean {
     return false;
   };
   const { status, redirects } = facts;
-  if (facts.tooManyRedirects) {
-    const limit = RULES.discordRedirects.limit as number;
+  const redirectLimit = RULES.discordRedirects.limit as number;
+  if (facts.tooManyRedirects || (redirects !== undefined && redirects > redirectLimit)) {
     results.add(RULES.discordRedirects, {
       subject: facts.requestedUrl,
-      measured: `more than ${limit} redirects`,
-      limit: String(limit),
+      measured: facts.tooManyRedirects ? `more than ${redirectLimit} redirects` : `${redirects} redirects`,
+      limit: String(redirectLimit),
       message: 'The page redirects too often.',
       fix: 'Link to the final address, or redirect to it once.',
     });
-    return stop('the page was not reached');
+    if (facts.tooManyRedirects) return stop('the page was not reached');
   }
   if (facts.timedOut) {
     results.add(RULES.discordTime, {
@@ -128,21 +144,20 @@ function checkAnswer(facts: PageFacts, results: Results): boolean {
     });
     return stop(`the page answered with status ${status}`);
   }
-  const type = facts.contentType?.split(';')[0]?.trim().toLowerCase();
-  if (
-    type !== undefined &&
-    ((type !== 'text/html' && type !== 'application/xhtml+xml') || facts.attachment)
-  ) {
+  if (facts.contentType !== undefined && (!isHtmlContentType(facts.contentType) || facts.attachment)) {
+    const type = mediaType(facts.contentType);
     results.add(RULES.discordType, {
       subject: facts.finalUrl,
-      measured: facts.attachment ? `${type}, sent as a download` : type || 'no type',
+      measured: facts.attachment ? `${type || 'no type'}, sent as a download` : type || 'no type',
       limit: 'text/html, not a download',
       message: 'The answer is not a web page.',
       fix: 'Send the page with the header Content-Type: text/html.',
     });
     return stop('the answer is not a web page');
   }
-  if (redirects === undefined) results.skip(['discord'], 'status, redirects and time are not known');
+  if (status === undefined || redirects === undefined || facts.contentType === undefined) {
+    results.skip(['discord'], 'status, redirects and time are not known');
+  }
   return facts.html !== undefined || stop('the page could not be read');
 }
 
@@ -172,7 +187,9 @@ function checkTags(facts: PageFacts, page: PageTags, results: Results): void {
   }
   const last = Math.max(
     0,
-    ...['og:title', 'og:description', 'og:url', 'og:image'].map((key) => firstMeta(page, key)?.endByte ?? 0),
+    ...['og:title', 'og:description', 'og:url', 'og:image', 'og:image:url', 'og:image:secure_url'].map(
+      (key) => firstMeta(page, key)?.endByte ?? 0,
+    ),
   );
   if (last > (RULES.whatsappPosition.limit as number)) {
     results.add(RULES.whatsappPosition, {
@@ -184,7 +201,7 @@ function checkTags(facts: PageFacts, page: PageTags, results: Results): void {
     });
   }
 
-  if (title && !['og:image', 'og:image:url'].some((key) => firstMeta(page, key))) {
+  if (title && !['og:image', 'og:image:url', 'og:image:secure_url'].some((key) => firstMeta(page, key))) {
     results.add(RULES.linkedinRequired, {
       subject: 'og:image',
       message: 'The page has no og:image, which LinkedIn requires. Other apps show no picture.',
@@ -225,13 +242,6 @@ function checkTags(facts: PageFacts, page: PageTags, results: Results): void {
       'Shorten it. Discord shows no preview at all.',
     ],
     [
-      RULES.discordAlt,
-      'og:image:alt',
-      firstMeta(page, 'og:image:alt')?.content,
-      'characters',
-      'Shorten it. Discord shows no preview at all.',
-    ],
-    [
       RULES.discordTitle,
       'og:title',
       title?.content,
@@ -253,6 +263,17 @@ function checkTags(facts: PageFacts, page: PageTags, results: Results): void {
       'Nothing breaks. Put the important words first.',
     ],
   ];
+  for (const { key, content } of page.metas) {
+    if (key === 'og:image:alt' || key === 'twitter:image:alt') {
+      lengths.push([
+        RULES.discordAlt,
+        key,
+        content,
+        'characters',
+        'Shorten it. Discord shows no preview at all.',
+      ]);
+    }
+  }
   for (const [rule, subject, value, unit, fix] of lengths) {
     const size = value === undefined ? 0 : unit === 'bytes' ? byteLength(value) : value.length;
     const limit = rule.limit as number;
@@ -267,7 +288,17 @@ function checkTags(facts: PageFacts, page: PageTags, results: Results): void {
       });
     }
   }
-  for (const key of ['og:url', 'og:image', 'og:video']) {
+  for (const key of [
+    'og:url',
+    'og:image',
+    'og:image:url',
+    'og:image:secure_url',
+    'og:video',
+    'og:video:url',
+    'og:video:secure_url',
+    'twitter:image',
+    'twitter:image:src',
+  ]) {
     for (const { content } of page.metas.filter((meta) => meta.key === key)) {
       const limit = RULES.discordAddress.limit as number;
       if (content.length > limit) {
@@ -309,6 +340,63 @@ function checkTags(facts: PageFacts, page: PageTags, results: Results): void {
 const PICTURE_APPS: readonly Platform[] = ['whatsapp', 'imessage', 'facebook', 'linkedin'];
 const SHRINK = 'Save it as JPEG or WebP, or make it smaller.';
 
+function pictureFailure(written: string, picture: PictureFacts, video = false): Finding | undefined {
+  const { bytes, status } = picture;
+  if (picture.tooManyRedirects) {
+    const limit = RULES.discordRedirects.limit as number;
+    return {
+      subject: written,
+      measured: `more than ${limit} redirects`,
+      limit: `${limit} redirects`,
+      message: 'The picture redirects too often.',
+      fix: 'Link to the final picture address, or redirect to it once.',
+    };
+  }
+  if (picture.unreachable) {
+    return {
+      subject: written,
+      ...(picture.problem ? { measured: picture.problem } : {}),
+      message: 'The picture could not be reached.',
+      fix: 'Check that the picture address is public and reachable.',
+    };
+  }
+  if (status !== undefined && (status < 200 || status > 299)) {
+    return {
+      subject: written,
+      measured: `status ${status}`,
+      limit: 'status 200 to 299',
+      message: 'The picture does not load.',
+      fix: 'Correct the address, or make the file public.',
+    };
+  }
+  if (picture.type && !Object.hasOwn(MEDIA_TYPES, picture.type)) {
+    return {
+      subject: written,
+      measured: picture.type,
+      message: 'The picture format is unsupported.',
+      fix: 'Use a JPEG, PNG, GIF, WebP or AVIF picture.',
+    };
+  }
+  if (!video && picture.contentType !== undefined && isNonImageContentType(picture.contentType)) {
+    return {
+      subject: written,
+      measured: mediaType(picture.contentType),
+      limit: 'image/*',
+      message: 'The picture address does not return a picture.',
+      fix: 'Point the picture tag to an image file, not a web page or other document.',
+    };
+  }
+  if (bytes === 0) {
+    return {
+      subject: written,
+      measured: '0 bytes',
+      message: 'The picture file is empty.',
+      fix: 'Serve a valid image file at this address.',
+    };
+  }
+  return undefined;
+}
+
 function checkPicture(written: string, picture: PictureFacts | undefined, results: Results): void {
   if (!/^https?:\/\//i.test(written)) {
     results.add(RULES.whatsappImageAddress, {
@@ -321,17 +409,12 @@ function checkPicture(written: string, picture: PictureFacts | undefined, result
     results.skip(PICTURE_APPS, 'the pictures were not loaded');
     return;
   }
-  const { bytes, width, height, status, truncated } = picture;
-  if (status !== undefined && (status < 200 || status > 299)) {
-    results.add(RULES.pageImage, {
-      subject: written,
-      measured: `status ${status}`,
-      limit: 'status 200 to 299',
-      message: 'The picture does not load.',
-      fix: 'Correct the address, or make the file public.',
-    });
+  const failure = pictureFailure(written, picture);
+  if (failure) {
+    results.add(RULES.pageImage, failure);
     return;
   }
+  const { bytes, width, height, truncated } = picture;
   if (bytes !== undefined) {
     const sizes: [PlatformRule, boolean][] = [
       [RULES.whatsappImageBytes, bytes >= (RULES.whatsappImageBytes.limit as number)],
@@ -351,8 +434,11 @@ function checkPicture(written: string, picture: PictureFacts | undefined, result
     }
   }
   if (width === undefined || height === undefined) {
-    results.skip(PICTURE_APPS, `a picture could not be measured: ${picture.problem ?? 'unknown reason'}`);
+    results.skip(PLATFORMS, `a picture could not be measured: ${picture.problem ?? 'unknown reason'}`);
     return;
+  }
+  if (bytes === undefined) {
+    results.skip(PICTURE_APPS, 'the size of a picture is not known');
   }
   const measured = `${width} × ${height} pixels`;
   const shape = (rule: PlatformRule, broken: boolean, limit: string, message: string, fix: string): void => {
@@ -417,18 +503,72 @@ function cardFinding({ path, message, measured, limit }: CardProblem): Finding {
 
 function checkCard(facts: PageFacts, page: PageTags, results: Results): void {
   let written = page.card;
+  if (written === undefined && page.cardType !== undefined) {
+    results.add(RULES.cardJson, {
+      subject: 'discord:component-embed',
+      measured: page.cardType || 'no type attribute',
+      limit: 'application/json or application/vnd.discord.component-embed+json',
+      message: 'The Discord card script has an unsupported type.',
+      fix: 'Set type="application/json" on the <script id="discord:component-embed"> tag.',
+    });
+    return;
+  }
   if (written === undefined && page.cardLink !== undefined) {
     if (!cardLinkAllowed(page.cardLink, facts.finalUrl)) {
       results.add(RULES.cardJson, {
-        subject: page.cardLink,
-        message: 'The linked card is not on this site.',
+        subject: page.cardLink || 'discord:component-embed',
+        message: page.cardLink ? 'The linked card is not on this site.' : 'The linked card has no address.',
         fix: 'Use an absolute address on the same host, a subdomain or the parent domain.',
       });
       return;
     }
-    written = facts.linkedCard?.text;
+    const linked = facts.linkedCard;
+    if (!linked) {
+      results.skip(['discord'], 'the linked card was not read: not loaded');
+      return;
+    }
+    if (linked.finalUrl !== undefined && !cardLinkAllowed(linked.finalUrl, facts.finalUrl)) {
+      results.add(RULES.cardJson, {
+        subject: page.cardLink,
+        measured: linked.finalUrl,
+        message: 'The linked card redirects off this site.',
+        fix: 'Keep the linked card and any redirects on the same host, a subdomain or the parent domain.',
+      });
+      return;
+    }
+    if (linked.tooManyRedirects) {
+      const limit = RULES.discordRedirects.limit as number;
+      results.add(RULES.cardJson, {
+        subject: page.cardLink,
+        measured: `more than ${limit} redirects`,
+        limit: `${limit} redirects`,
+        message: 'The linked card redirects too often.',
+        fix: 'Link to the final card address, or redirect to it once.',
+      });
+      return;
+    }
+    if (linked.unreachable) {
+      results.add(RULES.cardJson, {
+        subject: page.cardLink,
+        ...(linked.problem ? { measured: linked.problem } : {}),
+        message: 'The linked card could not be reached.',
+        fix: 'Check that the card address is public and reachable.',
+      });
+      return;
+    }
+    if (linked.status !== undefined && (linked.status < 200 || linked.status > 299)) {
+      results.add(RULES.cardJson, {
+        subject: page.cardLink,
+        measured: `status ${linked.status}`,
+        limit: 'status 200 to 299',
+        message: 'The linked card does not load.',
+        fix: 'Correct the address, or make the card file public.',
+      });
+      return;
+    }
+    written = linked.text;
     if (written === undefined) {
-      results.skip(['discord'], `the linked card was not read: ${facts.linkedCard?.problem ?? 'not loaded'}`);
+      results.skip(['discord'], `the linked card was not read: ${linked.problem ?? 'not loaded'}`);
       return;
     }
   }
@@ -456,7 +596,27 @@ function checkCard(facts: PageFacts, page: PageTags, results: Results): void {
     });
     return;
   }
-  for (const problem of validateCard(payload)) results.add(problem.rule, cardFinding(problem));
+  const media: CardMedia = new Map();
+  for (const problem of validateCard(payload, media)) results.add(problem.rule, cardFinding(problem));
+  const standard = new Set(pictureAddresses(page).map((url) => resolveAddress(url, facts.finalUrl)));
+  for (const [url, role] of media) {
+    const picture = facts.pictures?.get(url);
+    // Standalone gallery pictures and thumbnails do not use other apps' pixel or size limits.
+    if (!picture) {
+      results.skip(['discord'], 'a card picture was not loaded');
+      continue;
+    }
+    if (standard.has(url)) continue;
+    const type = mediaType(picture.contentType ?? '');
+    const video =
+      role === 'gallery' && type.startsWith('video/') && Object.values(MEDIA_TYPES).includes(type);
+    const failure = pictureFailure(url, picture, video);
+    if (failure) {
+      results.add(RULES.cardMedia, failure);
+    } else if (!video && (picture.width === undefined || picture.height === undefined)) {
+      results.skip(['discord'], picture.problem ?? 'a card picture could not be measured');
+    }
+  }
 }
 
 /** Applies every rule to what is known about a page. Makes no request. */
@@ -467,9 +627,41 @@ export function evaluate(facts: PageFacts, checkedAt: Date): CheckReport {
     const page = readTags(facts.html ?? '');
     checkTags(facts, page, results);
     checkCard(facts, page, results);
+    const measuredPictures = new Map<string, PictureFacts>();
     for (const written of pictureAddresses(page)) {
       const address = resolveAddress(written, facts.finalUrl);
-      checkPicture(written, address === undefined ? undefined : facts.pictures?.get(address), results);
+      if (address === undefined) {
+        results.add(RULES.pageImage, {
+          subject: written,
+          message: 'The picture address is not a usable http or https address.',
+          fix: 'Use an absolute address starting with https://.',
+        });
+        continue;
+      }
+      const picture = facts.pictures?.get(address);
+      checkPicture(written, picture, results);
+      if (picture?.bytes !== undefined) measuredPictures.set(address, picture);
+    }
+    if (
+      measuredPictures.size > 1 &&
+      !results.findings.some((finding) => finding.code === RULES.imessageFilesBytes.id)
+    ) {
+      let totalBytes = 0;
+      let anyTruncated = false;
+      for (const picture of measuredPictures.values()) {
+        totalBytes += picture.bytes ?? 0;
+        if (picture.truncated) anyTruncated = true;
+      }
+      const filesLimit = RULES.imessageFilesBytes.limit as number;
+      if (totalBytes > filesLimit || anyTruncated) {
+        results.add(RULES.imessageFilesBytes, {
+          subject: facts.finalUrl,
+          measured: `${anyTruncated ? 'more than ' : ''}${readableBytes(totalBytes, filesLimit)}`,
+          limit: kilobytes(RULES.imessageFilesBytes),
+          message: 'The preview pictures together are too large.',
+          fix: SHRINK,
+        });
+      }
     }
     const title = firstMeta(page, 'og:title')?.content;
     const description = firstMeta(page, 'og:description')?.content;
@@ -478,7 +670,7 @@ export function evaluate(facts: PageFacts, checkedAt: Date): CheckReport {
       ...(title ? { title } : {}),
       ...(description ? { description } : {}),
       ...(image ? { image } : {}),
-      card: page.card !== undefined || page.cardLink !== undefined,
+      card: page.card !== undefined || page.cardLink !== undefined || page.cardType !== undefined,
     });
   }
   return {

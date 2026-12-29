@@ -18,10 +18,17 @@ const size = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value > 0;
 
 /** MIME type from the file ending, or undefined when the address has none that is known. */
-export const typeOf = (pathname: string): string | undefined =>
-  MEDIA_TYPES[/\.([a-z0-9]+)$/i.exec(pathname)?.[1]?.toLowerCase() ?? ''];
+export function typeOf(pathname: string): string | undefined {
+  const extension = /\.([a-z0-9]+)$/i.exec(pathname)?.[1]?.toLowerCase();
+  return extension && Object.hasOwn(MEDIA_TYPES, extension) ? MEDIA_TYPES[extension] : undefined;
+}
 
-export function readMedia(value: unknown, field: string, issues: Issues): CleanMedia | undefined {
+export function readMedia(
+  value: unknown,
+  field: string,
+  issues: Issues,
+  allowVideo = false,
+): CleanMedia | undefined {
   if (value === undefined || value === null) return undefined;
   const media = (typeof value === 'object' ? value : {}) as Record<string, unknown>;
   const drop = (message: string, fix: string, measured?: string, limit?: string): undefined => {
@@ -42,8 +49,13 @@ export function readMedia(value: unknown, field: string, issues: Issues): CleanM
       `${LIMITS.address} characters`,
     );
   }
-  const type = line(media.type).toLowerCase() || typeOf(url.pathname);
-  if ((type && !TYPES.has(type)) || /\.(svg|bmp|tiff?|ico|heic|pdf|html?)$/i.test(url.pathname)) {
+  const inferred = typeOf(url.pathname);
+  const type = line(media.type).toLowerCase() || inferred;
+  if (
+    (type && !TYPES.has(type)) ||
+    (!allowVideo && (type?.startsWith('video/') || inferred?.startsWith('video/'))) ||
+    /\.(svg|bmp|tiff?|ico|heic|pdf|html?)$/i.test(url.pathname)
+  ) {
     return drop(
       `Chat apps cannot show the file type of ${field}, so it is left out.`,
       'Use a JPEG, PNG or WebP picture.',

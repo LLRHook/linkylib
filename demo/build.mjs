@@ -1,10 +1,11 @@
 // Writes the demo site to demo/dist. Set DEMO_BASE_URL to the public address before publishing it.
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createLinky } from '../dist/index.js';
+import { examples } from './pages.ts';
 
 const base = `${(process.env.DEMO_BASE_URL ?? 'http://localhost:4173').replace(/\/+$/, '')}/`;
 const at = (path) => new URL(path, base).href;
-const out = new URL('dist/', import.meta.url);
+const out = new URL(process.env.DEMO_OUTPUT_URL ?? 'dist/', import.meta.url);
 
 const linky = createLinky({ siteName: 'linkylib demo', accentColor: '#F59E0B', locale: 'en-US' });
 
@@ -65,13 +66,33 @@ const matchPage = page(
 <p>${escapeHtml(match.description)}</p>
 <dl>${match.stats.map(({ label, value }) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join('')}</dl>
 <p>Send this page's address in a chat to see its preview. The teams are invented.</p>
-<details><summary>What the chat apps read</summary><pre>${escapeHtml(html)}</pre></details>
+<details><summary>What the chat apps read</summary><pre tabindex="0" role="region" aria-label="Preview markup">${escapeHtml(html)}</pre></details>
 </main>`,
 );
 
+const links = ['<li><a href="match/">Match result</a></li>'];
+for (const input of examples(base)) {
+  const output = linky.preview(input);
+  if (output.issues.length) throw new Error(JSON.stringify(output.issues));
+  const title = escapeHtml(input.title);
+  const description = output.tags.find((tag) => tag.attributes.property === 'og:description').attributes
+    .content;
+  const example = page(
+    `<title>${title}</title>\n${output.html}`,
+    `<main><img src="../match.jpg" width="1200" height="630" alt="${escapeHtml(input.image.alt)}">
+<h1>${title}</h1><p>${escapeHtml(description)}</p>
+<p>This is a fictional ${input.kind} preview. <a href="../">All examples</a></p>
+<details><summary>What the chat apps read</summary><pre tabindex="0" role="region" aria-label="Preview markup">${escapeHtml(output.html)}</pre></details></main>`,
+  );
+  const dir = new URL(`${input.kind}/`, out);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(new URL('index.html', dir), example);
+  links.push(`<li><a href="${input.kind}/">${input.kind} · ${title}</a></li>`);
+}
+
 const indexPage = page(
   '<title>linkylib demo</title>',
-  '<main><h1>linkylib demo</h1><p>One page for each kind of content.</p><ul><li><a href="match/">Match result</a></li></ul></main>',
+  `<main><h1>linkylib demo</h1><p>One page for each kind of content.</p><ul>${links.join('')}</ul></main>`,
 );
 
 mkdirSync(new URL('match/', out), { recursive: true });

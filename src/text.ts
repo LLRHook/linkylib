@@ -5,7 +5,7 @@ export const byteLength = (text: string): number => encoder.encode(text).length;
 
 /** Any value as clean text: no control characters, no broken characters, at most one blank line in a row. */
 export function cleanText(value: unknown): string {
-  if (typeof value !== 'string' && typeof value !== 'number') return '';
+  if (typeof value !== 'string' && !Number.isFinite(value)) return '';
   return (
     String(value)
       .toWellFormed()

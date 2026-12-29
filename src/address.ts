@@ -5,7 +5,7 @@ export function parseAddress(value: unknown): URL | undefined {
   if (typeof value !== 'string') return undefined;
   const raw = value.trim();
   // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters hide the real target
-  if (!/^https?:\/\//i.test(raw) || /[\u0000-\u001f\u007f-\u009f]/.test(raw) || !URL.canParse(raw)) return;
+  if (!/^https?:\/\//i.test(raw) || /[\u0000-\u001f\u007f-\u009f]/.test(value) || !URL.canParse(raw)) return;
   const url = new URL(raw);
   if (url.username || url.password) return undefined;
   return url;

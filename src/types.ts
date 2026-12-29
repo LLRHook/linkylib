@@ -32,6 +32,14 @@ export interface Stat {
   value: string;
 }
 
+export interface Action {
+  label: string;
+  url: string;
+}
+
+export type Part = 'header' | 'title' | 'text' | 'details' | 'media' | 'actions' | 'footer';
+export type CardOptions = boolean | { parts: Part[] };
+
 interface BaseInput {
   /** Absolute http or https address of the page. */
   url: string;
@@ -40,18 +48,21 @@ interface BaseInput {
   description?: string;
   /** `markdown` keeps Discord formatting in the card. Other apps always get plain text. */
   descriptionFormat?: 'plain' | 'markdown';
-  /** Main picture. 1200 × 630 pixels under 600 KB works in every app. */
+  /** Main picture. Aim for 1200 × 630 pixels under 600 KB. */
   image?: Media;
   /** More pictures for the Discord card, nine at most. */
   images?: Media[];
   author?: Person;
+  publishedAt?: string;
+  actions?: Action[];
+  labels?: Record<string, string>;
   siteName?: string;
   /** `#RRGGBB` */
   accentColor?: string;
   /** For example `en-US`. Sets the date format. */
   locale?: string;
   /** `false` leaves the Discord card out. */
-  card?: boolean;
+  card?: CardOptions;
 }
 
 /** The result of a game or match. */
@@ -68,8 +79,70 @@ export interface MatchInput extends BaseInput {
   playedAt?: string;
 }
 
-/** What a site says about one page. */
-export type PreviewInput = MatchInput;
+/** A page with an explicit title and no match-specific fields. */
+export interface GenericInput extends BaseInput {
+  kind: 'generic';
+  title: string;
+  /** false omits og:url, the canonical tag, Discord page links and action buttons. Use only public data. */
+  link?: boolean;
+}
+
+export interface ArticleInput extends BaseInput {
+  kind: 'article';
+  title: string;
+  section?: string;
+  readingMinutes?: number;
+  updatedAt?: string;
+}
+
+export interface Price {
+  /** A decimal string, for example "49.90". */
+  amount: string;
+  currency: string;
+}
+
+export interface ProductInput extends BaseInput {
+  kind: 'product';
+  title: string;
+  price?: Price;
+  previousPrice?: Price;
+  availability?: 'inStock' | 'preorder' | 'soldOut';
+  rating?: { value: number; max: number; count?: number };
+  brand?: string;
+}
+
+export interface EventInput extends BaseInput {
+  kind: 'event';
+  title: string;
+  startsAt: string;
+  endsAt?: string;
+  /** IANA time zone, for example Europe/Dublin. */
+  timeZone: string;
+  venue?: string;
+  online?: boolean;
+  status?: 'scheduled' | 'postponed' | 'cancelled';
+  price?: Price;
+}
+
+export interface VideoInput extends BaseInput {
+  kind: 'video';
+  title: string;
+  file?: Media;
+  durationSeconds?: number;
+  views?: number;
+}
+
+export interface ProfileInput extends BaseInput {
+  kind: 'profile';
+  title: string;
+  handle?: string;
+  avatar?: Media;
+  counts?: Stat[];
+}
+
+/** Narrow on kind before accessing preset-specific fields. */
+export type PreviewInput =
+  MatchInput | GenericInput | ArticleInput | ProductInput | EventInput | VideoInput | ProfileInput;
 
 /** Values used by every page that does not set its own. */
 export interface SiteDefaults {
@@ -79,7 +152,10 @@ export interface SiteDefaults {
   image?: Media;
   locale?: string;
   /** `false` leaves the Discord card out. */
-  card?: boolean;
+  card?: CardOptions;
+  labels?: Record<string, string>;
+  /** Throw PreviewError on errors. Warnings remain in the output. */
+  strict?: boolean;
   /** Extra address parameters to remove, added to the built-in list. A final `*` matches any ending. */
   trackingParams?: string[];
   /** `false` when the site writes its own canonical link. */
@@ -89,7 +165,16 @@ export interface SiteDefaults {
 export type Level = 'error' | 'warning' | 'info';
 
 export type Platform =
-  'discord' | 'whatsapp' | 'imessage' | 'slack' | 'facebook' | 'linkedin' | 'x' | 'telegram';
+  | 'discord'
+  | 'whatsapp'
+  | 'imessage'
+  | 'slack'
+  | 'facebook'
+  | 'linkedin'
+  | 'x'
+  | 'telegram'
+  | 'signal'
+  | 'teams';
 
 export interface Issue {
   /** Stable name of the problem. */

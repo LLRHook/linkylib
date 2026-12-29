@@ -94,6 +94,9 @@ Each site sets its SiteDefaults (ENT-006) once.
 - Each default marked "Proposed" was chosen without an interview and is open until its TBD is closed.
 
 ### 1.8 Apportioning of requirements
+
+The candidate also supports `generic` for a page with an explicit title and no preset-specific details. This extension leaves the six preset requirements and the release criteria in force. Its optional `link: false` deliberately omits the generated page links in FR-013, FR-017 and FR-020. See [ENT-005](DATA_CONTRACTS.md#3-entities) for the tradeoff.
+
 | Phase | Scope (FR/NFR ids) | Exit criteria |
 |---|---|---|
 | Pilot (0.1) | FR-001 to FR-003, FR-005, FR-006, FR-012 to FR-015, FR-017 to FR-020, FR-025, FR-026, FR-031 to FR-037, FR-044 for the match preset; NFR-004, NFR-007 to NFR-012, NFR-014 to NFR-017; IR-001, IR-002, IR-003 for `check` only, IR-006 for Node only; CON-001 to CON-007 | The match demo passes FR-044 in Discord, WhatsApp, Messages and Slack; `check` finds all planted faults in the broken-page fixtures |
@@ -176,7 +179,7 @@ The system shall throw a PreviewError on the first `error` issue when strict mod
 - Source: Proposed default (ADR-005)
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: library API — `strict` option
 - Acceptance:
   - Given strict mode, when the input has no usable `url`, then a PreviewError with the issue code is thrown.
@@ -191,7 +194,7 @@ The system shall build a description from the details of the content kind when t
 - Source: Proposed default (derived from the WhatsApp rule)
 - Verification: Test
 - Status: Proposed
-- Delivery: Partial
+- Delivery: Implemented
 - UI: library API — output tags
 - Acceptance:
   - Given a match input without a description, when `preview()` runs, then `og:description` states the status plus the first two stats.
@@ -225,7 +228,7 @@ The system shall provide an `article` preset for written content.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: library API — `kind: "article"`
 - Acceptance:
   - Given an author and a publish date, when `preview()` runs, then the card header names the author, the last line shows the date, and `og:type` is `article`.
@@ -239,7 +242,7 @@ The system shall provide a `product` preset for an item on sale.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: library API — `kind: "product"`
 - Acceptance:
   - Given a price of 49.90 EUR and locale `en-IE`, when `preview()` runs, then the card and the description both show `€49.90`.
@@ -255,7 +258,7 @@ The system shall provide an `event` preset for something at a set time.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: library API — `kind: "event"`
 - Acceptance:
   - Given a start time and an IANA time zone, when `preview()` runs, then the description shows the local date and time with the zone name.
@@ -270,7 +273,7 @@ The system shall provide a `video` preset for a page about one video.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: library API — `kind: "video"`
 - Acceptance:
   - Given a direct mp4 file, when the card is built, then the video is the gallery item.
@@ -285,7 +288,7 @@ The system shall provide a `profile` preset for a person, team or account.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: library API — `kind: "profile"`
 - Acceptance:
   - Given a handle and an avatar, when the card is built, then the header reads `**Name** @handle` beside the avatar.
@@ -361,7 +364,7 @@ The system shall show the input actions as link buttons, five at most.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: Discord — message card
 - Acceptance:
   - Given two actions, when the card is built, then one row holds two link buttons.
@@ -410,7 +413,7 @@ The system shall choose `summary_large_image` for wide pictures, or `summary` fo
 - Source: Proposed default (TBD-012)
 - Verification: Test
 - Status: Proposed
-- Delivery: Partial
+- Delivery: Implemented
 - UI: chat apps — standard preview
 - Acceptance:
   - Given an image with width ÷ height of 1.5 or more, when tags are written, then `twitter:card` is `summary_large_image`.
@@ -441,7 +444,7 @@ The system shall write `og:video` tags when the input has a direct video file.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: chat apps — standard preview
 - Acceptance:
   - Given an mp4 file with its size, when tags are written, then `og:video`, its type, width and height are present beside `og:image`.
@@ -457,7 +460,7 @@ The system shall let the developer hide or reorder card parts by name.
 - Source: User idea message, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: library API — `card.parts`
 - Acceptance:
   - Given `parts: ["title","media"]`, when the card is built, then only those two parts appear, in that order.
@@ -472,7 +475,7 @@ The system shall let the developer replace each built-in label.
 - Source: Proposed default (TBD-011)
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: library API — `labels`
 - Acceptance:
   - Given `labels: { soldOut: "Ausverkauft" }`, when a sold-out product is built, then that word appears in the card and in the description.
@@ -532,7 +535,7 @@ The system shall provide a React component that renders the preview on the serve
 - Source: User idea message, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: library API — `<LinkPreview>`
 - Acceptance:
   - Given React 19 server rendering, when the component renders, then the HTML has the same tags as `tags`.
@@ -546,7 +549,7 @@ The system shall convert a preview into a Next.js metadata object.
 - Source: User idea message, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: library API — `toNextMetadata()`
 - Acceptance:
   - Given an App Router page that uses the adapter plus the card component, when the built page is fetched without JavaScript, then `linkylib check` reports no errors.
@@ -560,7 +563,7 @@ The system shall provide a `render` command that reads PreviewInput JSON, then p
 - Source: Proposed default (TBD-010)
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: command line — `linkylib render`
 - Acceptance:
   - Given valid JSON on standard input, when `linkylib render` runs, then the HTML is printed with exit code 0.
@@ -575,7 +578,7 @@ The project shall hold one runnable example per supported set-up listed in IR-00
 - Source: User idea message, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: documentation — examples
 - Acceptance:
   - Given each example, when CI builds and serves it, then `linkylib check` reports no errors for its page.
@@ -694,7 +697,7 @@ The `check` command shall print a CheckReport as JSON when `--json` is given.
 - Source: Proposed default (derived from FR-037)
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: command line — `--json`
 - Acceptance:
   - Given `--json`, when `check` ends, then standard output is one valid CheckReport with nothing else.
@@ -708,7 +711,7 @@ The `check` command shall accept a local HTML file or standard input together wi
 - Source: Proposed default (derived from FR-032)
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: command line — `--url`
 - Acceptance:
   - Given a built HTML file, when `check` runs, then page rules run on the file, and rules about status, redirects and time show `not checked`.
@@ -722,7 +725,7 @@ The system shall provide a `checkHtml` function that applies the page rules to a
 - Source: Proposed default (ADR-006)
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: library API — `checkHtml()`
 - Acceptance:
   - Given a page with no `og:image`, when `checkHtml` runs, then the report has that finding and no request is made.
@@ -738,7 +741,7 @@ The system shall provide a browser function that opens the system share menu wit
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: web — share button
 - Acceptance:
   - Given a page with a canonical link, when `share()` runs after a click, then the share menu receives that link.
@@ -753,7 +756,7 @@ The share function shall copy the clean link when the browser has no share menu.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: web — share button
 - Acceptance:
   - Given no `navigator.share`, when `share()` runs, then the link is on the clipboard and the result is `copied`.
@@ -768,7 +771,7 @@ The system shall connect the share function to a button that the site already ha
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - UI: web — share button
 - Acceptance:
   - Given a connected button, when the link was copied, then a status message is announced to screen readers for that button.
@@ -802,7 +805,7 @@ The project shall publish one demo page per finished preset at a public address.
 - Verification: Test
 - Measure: p95 ≤ 2 ms over 10,000 calls with the largest fixture, Node 24, CI Linux runner, after 1,000 warm-up calls
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Partial
 - Traces: CMP-001
 
 #### NFR-002 — Performance: core size
@@ -814,7 +817,7 @@ The core entry point shall stay at or below 12 KB.
 - Verification: Test
 - Measure: minified plus gzip size of the `linkylib` entry with everything it imports
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - Traces: CMP-001
 
 #### NFR-003 — Performance: share size
@@ -826,7 +829,7 @@ The share entry point shall stay at or below 2 KB.
 - Verification: Test
 - Measure: minified plus gzip size of `linkylib/share`
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - Traces: CMP-009
 
 #### NFR-004 — Performance: check time
@@ -863,7 +866,7 @@ The share button behaviour and the demo pages shall meet WCAG 2.2 level AA.
 - Verification: Test
 - Measure: 0 axe violations; keyboard-only and screen-reader pass of the copy message
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Partial
 - Traces: CMP-009, CMP-011
 
 ### 3.4 Interface requirements
@@ -897,7 +900,7 @@ The commands shall follow API-005 plus API-006.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Partial
+- Delivery: Implemented
 - Traces: API-005, API-006, CMP-008
 
 #### IR-004 — Input schema
@@ -908,7 +911,7 @@ The package shall ship a JSON Schema of PreviewInput that accepts the same objec
 - Source: Proposed default (TBD-010)
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Implemented
 - Traces: ENT-001, API-010, CMP-001
 
 #### IR-005 — Web Share
@@ -919,7 +922,7 @@ The share helper shall call `navigator.share` only inside a user action.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Partial
 - Traces: API-007, CMP-009
 
 #### IR-006 — Supported set-ups
@@ -1102,7 +1105,7 @@ The test suite shall cover at least 90 % of branches in the core, encoders and c
 - Verification: Test
 - Measure: branch coverage in CI; the whole suite ends within 60 s
 - Status: Proposed
-- Delivery: Not started
+- Delivery: Partial
 - Traces: CMP-012
 
 #### 3.7.5 Portability
@@ -1255,38 +1258,41 @@ Telegram    not checked (no published rules)
 ## 5. Appendices
 
 ### 5.1 Traceability matrix
+
+Delivery describes the source tree. An implemented item still needs release verification. The [release checklist](RELEASE_CHECKS.md) records limits of the available evidence, including the public pilot, CI, app demonstrations and runtime matrix.
+
 | Req | Priority | Delivery | Entities | APIs / Events | Components | Verification |
 |---|---|---|---|---|---|---|
 | FR-001 | Must | Verified | ENT-001, ENT-007 | API-001 | CMP-001 | Test |
 | FR-002 | Must | Verified | ENT-001, ENT-006 | API-002 | CMP-001 | Test |
 | FR-003 | Must | Verified | ENT-007, ENT-010 | API-001 | CMP-001 | Test |
-| FR-004 | Should | Not started | ENT-006, ENT-010 | API-002 | CMP-001 | Test |
-| FR-005 | Must | Partial | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
+| FR-004 | Should | Implemented | ENT-006, ENT-010 | API-002 | CMP-001 | Test |
+| FR-005 | Must | Implemented | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
 | FR-006 | Must | Verified | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
-| FR-007 | Must | Not started | ENT-001, ENT-003, ENT-005 | API-001 | CMP-002 | Test |
-| FR-008 | Must | Not started | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
-| FR-009 | Must | Not started | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
-| FR-010 | Must | Not started | ENT-001, ENT-002, ENT-005 | API-001 | CMP-002 | Test |
-| FR-011 | Must | Not started | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
+| FR-007 | Must | Implemented | ENT-001, ENT-003, ENT-005 | API-001 | CMP-002 | Test |
+| FR-008 | Must | Implemented | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
+| FR-009 | Must | Implemented | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
+| FR-010 | Must | Implemented | ENT-001, ENT-002, ENT-005 | API-001 | CMP-002 | Test |
+| FR-011 | Must | Implemented | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
 | FR-012 | Must | Verified | ENT-009 | API-001 | CMP-003 | Test |
 | FR-013 | Must | Verified | ENT-009, ENT-010 | API-001 | CMP-003 | Test |
 | FR-014 | Must | Verified | ENT-009, ENT-010 | API-001 | CMP-003 | Test |
 | FR-015 | Must | Verified | ENT-001, ENT-009 | API-001 | CMP-003 | Test |
-| FR-016 | Should | Not started | ENT-004, ENT-009 | API-001 | CMP-003 | Test |
+| FR-016 | Should | Implemented | ENT-004, ENT-009 | API-001 | CMP-003 | Test |
 | FR-017 | Must | Verified | ENT-008 | API-001 | CMP-004 | Test |
 | FR-018 | Must | Verified | ENT-008, ENT-010 | API-001 | CMP-004 | Test |
-| FR-019 | Must | Partial | ENT-002, ENT-008 | API-001 | CMP-004 | Test |
+| FR-019 | Must | Implemented | ENT-002, ENT-008 | API-001 | CMP-004 | Test |
 | FR-020 | Must | Verified | ENT-008 | API-001 | CMP-004 | Test |
-| FR-021 | Should | Not started | ENT-002, ENT-008 | API-001 | CMP-004 | Test |
-| FR-022 | Should | Not started | ENT-006, ENT-009 | API-001 | CMP-003 | Test |
-| FR-023 | Should | Not started | ENT-006 | API-002 | CMP-002 | Test |
+| FR-021 | Should | Implemented | ENT-002, ENT-008 | API-001 | CMP-004 | Test |
+| FR-022 | Should | Implemented | ENT-006, ENT-009 | API-001 | CMP-003 | Test |
+| FR-023 | Should | Implemented | ENT-006 | API-002 | CMP-002 | Test |
 | FR-024 | Could | Not started | ENT-009 | API-001 | CMP-003 | Test |
 | FR-025 | Must | Verified | ENT-007 | API-001 | CMP-005 | Test |
 | FR-026 | Must | Verified | ENT-007, ENT-008 | API-001, API-003 | CMP-005 | Test |
-| FR-027 | Should | Not started | ENT-007 | API-008 | CMP-010 | Test |
-| FR-028 | Should | Not started | ENT-007 | API-009 | CMP-010 | Test |
-| FR-029 | Should | Not started | ENT-001 | API-006 | CMP-008 | Test |
-| FR-030 | Should | Not started | — | API-005 | CMP-011 | Test |
+| FR-027 | Should | Implemented | ENT-007 | API-008 | CMP-010 | Test |
+| FR-028 | Should | Implemented | ENT-007 | API-009 | CMP-010 | Test |
+| FR-029 | Should | Implemented | ENT-001 | API-006 | CMP-008 | Test |
+| FR-030 | Should | Implemented | — | API-005 | CMP-011 | Test |
 | FR-031 | Must | Verified | — | — | CMP-011 | Inspection |
 | FR-032 | Must | Verified | ENT-011 | API-005 | CMP-007, CMP-008 | Test |
 | FR-033 | Must | Verified | ENT-010, ENT-012 | API-005 | CMP-006, CMP-007 | Test |
@@ -1294,35 +1300,35 @@ Telegram    not checked (no published rules)
 | FR-035 | Must | Verified | ENT-002, ENT-010 | API-005 | CMP-007 | Test |
 | FR-036 | Must | Verified | ENT-011, ENT-012 | API-005 | CMP-007 | Test |
 | FR-037 | Must | Verified | ENT-011 | API-005 | CMP-008 | Test |
-| FR-038 | Should | Not started | ENT-011 | API-005 | CMP-008 | Test |
-| FR-039 | Should | Not started | ENT-011 | API-005 | CMP-008 | Test |
-| FR-040 | Should | Not started | ENT-011 | API-004 | CMP-007 | Test |
-| FR-041 | Should | Not started | ENT-013 | API-007 | CMP-009 | Test |
-| FR-042 | Should | Not started | ENT-013 | API-007 | CMP-009 | Test |
-| FR-043 | Should | Not started | ENT-013 | API-007 | CMP-009 | Test |
+| FR-038 | Should | Implemented | ENT-011 | API-005 | CMP-008 | Test |
+| FR-039 | Should | Implemented | ENT-011 | API-005 | CMP-008 | Test |
+| FR-040 | Should | Implemented | ENT-011 | API-004 | CMP-007 | Test |
+| FR-041 | Should | Implemented | ENT-013 | API-007 | CMP-009 | Test |
+| FR-042 | Should | Implemented | ENT-013 | API-007 | CMP-009 | Test |
+| FR-043 | Should | Implemented | ENT-013 | API-007 | CMP-009 | Test |
 | FR-044 | Must | Partial | — | API-001 | CMP-011 | Demonstration |
-| NFR-001 | Should | Not started | — | — | CMP-001 | Test |
-| NFR-002 | Should | Not started | — | — | CMP-001 | Test |
-| NFR-003 | Should | Not started | — | — | CMP-009 | Test |
+| NFR-001 | Should | Partial | — | — | CMP-001 | Test |
+| NFR-002 | Should | Implemented | — | — | CMP-001 | Test |
+| NFR-003 | Should | Implemented | — | — | CMP-009 | Test |
 | NFR-004 | Should | Verified | — | — | CMP-007 | Test |
 | NFR-005 | Must | Not started | — | — | CMP-011 | Demonstration |
-| NFR-006 | Must | Not started | — | — | CMP-009, CMP-011 | Test |
+| NFR-006 | Must | Partial | — | — | CMP-009, CMP-011 | Test |
 | NFR-007 | Must | Verified | — | — | CMP-003 | Test |
 | NFR-008 | Must | Verified | — | — | CMP-005 | Test |
 | NFR-009 | Must | Verified | — | — | CMP-001 | Test |
 | NFR-010 | Must | Verified | — | — | CMP-007 | Test |
 | NFR-011 | Must | Partial | — | — | CMP-012 | Inspection |
 | NFR-012 | Must | Partial | — | — | CMP-006, CMP-012 | Inspection |
-| NFR-013 | Should | Not started | — | — | CMP-012 | Test |
+| NFR-013 | Should | Partial | — | — | CMP-012 | Test |
 | NFR-014 | Must | Partial | — | — | CMP-001 | Test |
 | NFR-015 | Must | Partial | — | — | CMP-012 | Test |
 | NFR-016 | Must | Verified | — | — | CMP-001, CMP-009 | Test |
 | NFR-017 | Must | Verified | — | — | CMP-006 | Test |
 | IR-001 | Must | Verified | ENT-009 | — | CMP-003 | Test |
 | IR-002 | Must | Verified | ENT-008 | — | CMP-004 | Test |
-| IR-003 | Must | Partial | — | API-005, API-006 | CMP-008 | Test |
-| IR-004 | Should | Not started | ENT-001 | API-010 | CMP-001 | Test |
-| IR-005 | Should | Not started | — | API-007 | CMP-009 | Test |
+| IR-003 | Must | Implemented | — | API-005, API-006 | CMP-008 | Test |
+| IR-004 | Should | Implemented | ENT-001 | API-010 | CMP-001 | Test |
+| IR-005 | Should | Partial | — | API-007 | CMP-009 | Test |
 | IR-006 | Must | Partial | — | API-001 | CMP-011 | Test |
 | CON-001 | Must | Verified | — | — | CMP-005 | Inspection |
 | CON-002 | Must | Verified | — | — | CMP-001 | Test |
@@ -1336,13 +1342,13 @@ Telegram    not checked (no published rules)
 | TBD | Question | Assumption used | Affects | Owner |
 |---|---|---|---|---|
 | TBD-001 | Which licence? | Resolved rev 2: MIT | CON-006 | Owner |
-| TBD-002 | Final name and home? | npm name `linkylib` (free on 2026-12-27, not reserved), public repository on the owner's personal GitHub account | CON-005, all docs | Owner |
+| TBD-002 | Final name and home? | [Public repository](https://github.com/LLRHook/linkylib), npm name `linkylib` still requires release-time confirmation | CON-005, all docs | Owner |
 | TBD-003 | Write our own Discord encoder or build on `discord-component-embed`? | Resolved rev 2: own encoder (ADR-003), `discord-component-embed` in tests only | FR-012 to FR-016, NFR-011 | Owner |
 | TBD-004 | Are the proposed numbers right (2 ms, 12 KB, 2 KB, 15 s, 10 minutes, 90 % branches, fetch limits)? | Values as written; re-measure after the pilot | NFR-001 to NFR-005, NFR-010, NFR-013 | Owner |
 | TBD-005 | Do Discord time codes (`<t:…:d>`) show in component embeds? | Unverified: use a plain-text date until the pilot has tested it | FR-007, FR-009, FR-012 | Builder |
 | TBD-006 | Does Slack show the extra rows `twitter:label1` and `twitter:data1` for every site? | Sources disagree: not written in 1.0 | FR-017 | Builder |
 | TBD-007 | What are the exact rules of X, Telegram, Signal and Teams? | Standard tags only; checker says `not checked` | FR-017, FR-036 | Builder |
-| TBD-008 | Where do the demo pages live? | GitHub Pages of the repository, free | FR-044, CON-004 | Owner |
+| TBD-008 | Where do the demo pages live? | [GitHub Pages demos](https://llrhook.github.io/linkylib/) | FR-044, CON-004 | Owner |
 | TBD-009 | Which outside site first, and by when? | Resolved rev 2: one site not run by the owner within 90 days of 0.1, or 1.0 is reconsidered | §1.8 | Owner |
 | TBD-010 | Which languages follow JavaScript? | `render` command plus JSON Schema first; then Python, then PHP, on request | FR-029, IR-004, IR-006 | Owner |
 | TBD-011 | Built-in languages for labels? | English, with replaceable labels | FR-023 | Owner |

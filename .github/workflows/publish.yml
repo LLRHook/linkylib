@@ -1,0 +1,45 @@
+name: Publish release candidate
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact release candidate version from package.json
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency: linkylib-npm
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/checks.yml
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Verify package name and exact prerelease version
+        env:
+          CANDIDATE: ${{ inputs.version }}
+        run: |
+          node --input-type=commonjs -e '
+            const pkg = require("./package.json");
+            if (pkg.name !== "linkylib" || pkg.version !== process.env.CANDIDATE ||
+              !/^\d+\.\d+\.\d+-rc\.\d+$/.test(pkg.version)) process.exit(1);
+          '
+      - run: npm ci --ignore-scripts
+      - run: npm run rules:drift
+      - run: npm run build && git diff --exit-code -- THIRD-PARTY-LICENSES.md package-lock.json
+      - run: npm pack --ignore-scripts
+      - name: Publish the candidate with provenance using npm trusted publishing
+        run: npm publish ./linkylib-*.tgz --ignore-scripts --access public --provenance --tag next

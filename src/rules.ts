@@ -121,10 +121,12 @@ export const MEDIA_TYPES: Readonly<Record<string, string>> = {
 /** Codes of the issues that `preview()` returns. */
 export const ISSUE_CODES = [
   'url.invalid',
+  'defaults.invalid',
   'kind.unknown',
   'title.missing',
   'card.omitted',
   'card.shortened',
+  'card.part.unknown',
   'image.missing',
   'image.alt.missing',
   'value.shortened',

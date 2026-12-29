@@ -7,6 +7,11 @@ const project = (name: string, testTimeout = 5_000) => ({
 export default defineConfig({
   test: {
     projects: [project('unit'), project('property', 60_000), project('integration', 30_000)],
-    coverage: { provider: 'v8', include: ['src/**'], exclude: ['src/cli/main.ts'] },
+    coverage: {
+      provider: 'v8',
+      include: ['src/**'],
+      exclude: ['src/cli/main.ts'],
+      thresholds: { branches: 90 },
+    },
   },
 });
