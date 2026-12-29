@@ -2,7 +2,7 @@
 
 Related: [SRS](SRS.md) · [Architecture](ARCHITECTURE.md)
 
-The contract describes the 1.0 target. See [release checks](RELEASE_CHECKS.md) for availability. The candidate is 0.2.0-rc.0.
+The contract describes the 1.0 target. See [release checks](RELEASE_CHECKS.md) for availability. The candidate is 0.2.0-rc.1.
 
 ## 1. Conventions
 - Naming: camelCase fields, PascalCase types, dot-separated lowercase codes (`image.bytes`), kebab-case commands.

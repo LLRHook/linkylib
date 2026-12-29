@@ -535,7 +535,7 @@ The system shall provide a React component that renders the preview on the serve
 - Source: User idea message, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - UI: library API — `<LinkPreview>`
 - Acceptance:
   - Given React 19 server rendering, when the component renders, then the HTML has the same tags as `tags`.
@@ -549,7 +549,7 @@ The system shall convert a preview into a Next.js metadata object.
 - Source: User idea message, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - UI: library API — `toNextMetadata()`
 - Acceptance:
   - Given an App Router page that uses the adapter plus the card component, when the built page is fetched without JavaScript, then `linkylib check` reports no errors.
@@ -563,7 +563,7 @@ The system shall provide a `render` command that reads PreviewInput JSON, then p
 - Source: Proposed default (TBD-010)
 - Verification: Test
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - UI: command line — `linkylib render`
 - Acceptance:
   - Given valid JSON on standard input, when `linkylib render` runs, then the HTML is printed with exit code 0.
@@ -578,7 +578,7 @@ The project shall hold one runnable example per supported set-up listed in IR-00
 - Source: User idea message, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - UI: documentation — examples
 - Acceptance:
   - Given each example, when CI builds and serves it, then `linkylib check` reports no errors for its page.
@@ -805,7 +805,7 @@ The project shall publish one demo page per finished preset at a public address.
 - Verification: Test
 - Measure: p95 ≤ 2 ms over 10,000 calls with the largest fixture, Node 24, CI Linux runner, after 1,000 warm-up calls
 - Status: Proposed
-- Delivery: Partial
+- Delivery: Verified
 - Traces: CMP-001
 
 #### NFR-002 — Performance: core size
@@ -817,7 +817,7 @@ The core entry point shall stay at or below 12 KB.
 - Verification: Test
 - Measure: minified plus gzip size of the `linkylib` entry with everything it imports
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - Traces: CMP-001
 
 #### NFR-003 — Performance: share size
@@ -829,7 +829,7 @@ The share entry point shall stay at or below 2 KB.
 - Verification: Test
 - Measure: minified plus gzip size of `linkylib/share`
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - Traces: CMP-009
 
 #### NFR-004 — Performance: check time
@@ -933,7 +933,7 @@ The release shall support Node 22, 24 and 26, Bun, Deno, Cloudflare Workers, plu
 - Source: Proposed default (TBD-010)
 - Verification: Test
 - Status: Proposed
-- Delivery: Partial
+- Delivery: Verified
 - Traces: API-001, CMP-011
 
 ### 3.5 Logical database requirements
@@ -981,7 +981,7 @@ The first release shall need no server run by the project, at 0 USD per month.
 - Source: Approved scope, 2026-12-27
 - Verification: Inspection
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - Traces: CMP-012
 
 #### CON-005 — Separate product
@@ -992,7 +992,7 @@ The library shall live in its own repository without importing Linky code.
 - Source: Approved scope, 2026-12-27
 - Verification: Inspection
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - Traces: CMP-012
 
 #### CON-006 — Free licence
@@ -1003,7 +1003,7 @@ The package shall be published under a permissive open-source licence.
 - Source: User idea message, 2026-12-27
 - Verification: Inspection
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - Traces: CMP-012
 
 #### CON-007 — TypeScript
@@ -1105,7 +1105,7 @@ The test suite shall cover at least 90 % of branches in the core, encoders and c
 - Verification: Test
 - Measure: branch coverage in CI; the whole suite ends within 60 s
 - Status: Proposed
-- Delivery: Partial
+- Delivery: Verified
 - Traces: CMP-012
 
 #### 3.7.5 Portability
@@ -1118,7 +1118,7 @@ The core shall run unchanged on every runtime listed in IR-006.
 - Verification: Test
 - Measure: the same golden files pass on each runtime in CI; the core imports nothing from `node:`
 - Status: Proposed
-- Delivery: Partial
+- Delivery: Verified
 - Traces: CMP-001
 
 #### NFR-015 — Portability: module formats
@@ -1289,10 +1289,10 @@ Delivery describes the source tree. An implemented item still needs release veri
 | FR-024 | Could | Not started | ENT-009 | API-001 | CMP-003 | Test |
 | FR-025 | Must | Verified | ENT-007 | API-001 | CMP-005 | Test |
 | FR-026 | Must | Verified | ENT-007, ENT-008 | API-001, API-003 | CMP-005 | Test |
-| FR-027 | Should | Implemented | ENT-007 | API-008 | CMP-010 | Test |
-| FR-028 | Should | Implemented | ENT-007 | API-009 | CMP-010 | Test |
-| FR-029 | Should | Implemented | ENT-001 | API-006 | CMP-008 | Test |
-| FR-030 | Should | Implemented | — | API-005 | CMP-011 | Test |
+| FR-027 | Should | Verified | ENT-007 | API-008 | CMP-010 | Test |
+| FR-028 | Should | Verified | ENT-007 | API-009 | CMP-010 | Test |
+| FR-029 | Should | Verified | ENT-001 | API-006 | CMP-008 | Test |
+| FR-030 | Should | Verified | — | API-005 | CMP-011 | Test |
 | FR-031 | Must | Verified | — | — | CMP-011 | Inspection |
 | FR-032 | Must | Verified | ENT-011 | API-005 | CMP-007, CMP-008 | Test |
 | FR-033 | Must | Verified | ENT-010, ENT-012 | API-005 | CMP-006, CMP-007 | Test |
@@ -1307,9 +1307,9 @@ Delivery describes the source tree. An implemented item still needs release veri
 | FR-042 | Should | Implemented | ENT-013 | API-007 | CMP-009 | Test |
 | FR-043 | Should | Implemented | ENT-013 | API-007 | CMP-009 | Test |
 | FR-044 | Must | Partial | — | API-001 | CMP-011 | Demonstration |
-| NFR-001 | Should | Partial | — | — | CMP-001 | Test |
-| NFR-002 | Should | Implemented | — | — | CMP-001 | Test |
-| NFR-003 | Should | Implemented | — | — | CMP-009 | Test |
+| NFR-001 | Should | Verified | — | — | CMP-001 | Test |
+| NFR-002 | Should | Verified | — | — | CMP-001 | Test |
+| NFR-003 | Should | Verified | — | — | CMP-009 | Test |
 | NFR-004 | Should | Verified | — | — | CMP-007 | Test |
 | NFR-005 | Must | Not started | — | — | CMP-011 | Demonstration |
 | NFR-006 | Must | Partial | — | — | CMP-009, CMP-011 | Test |
@@ -1319,8 +1319,8 @@ Delivery describes the source tree. An implemented item still needs release veri
 | NFR-010 | Must | Verified | — | — | CMP-007 | Test |
 | NFR-011 | Must | Partial | — | — | CMP-012 | Inspection |
 | NFR-012 | Must | Partial | — | — | CMP-006, CMP-012 | Inspection |
-| NFR-013 | Should | Partial | — | — | CMP-012 | Test |
-| NFR-014 | Must | Partial | — | — | CMP-001 | Test |
+| NFR-013 | Should | Verified | — | — | CMP-012 | Test |
+| NFR-014 | Must | Verified | — | — | CMP-001 | Test |
 | NFR-015 | Must | Partial | — | — | CMP-012 | Test |
 | NFR-016 | Must | Verified | — | — | CMP-001, CMP-009 | Test |
 | NFR-017 | Must | Verified | — | — | CMP-006 | Test |
@@ -1329,20 +1329,20 @@ Delivery describes the source tree. An implemented item still needs release veri
 | IR-003 | Must | Implemented | — | API-005, API-006 | CMP-008 | Test |
 | IR-004 | Should | Implemented | ENT-001 | API-010 | CMP-001 | Test |
 | IR-005 | Should | Partial | — | API-007 | CMP-009 | Test |
-| IR-006 | Must | Partial | — | API-001 | CMP-011 | Test |
+| IR-006 | Must | Verified | — | API-001 | CMP-011 | Test |
 | CON-001 | Must | Verified | — | — | CMP-005 | Inspection |
 | CON-002 | Must | Verified | — | — | CMP-001 | Test |
 | CON-003 | Must | Implemented | — | — | CMP-009 | Inspection |
-| CON-004 | Must | Implemented | — | — | CMP-012 | Inspection |
-| CON-005 | Must | Implemented | — | — | CMP-012 | Inspection |
-| CON-006 | Must | Implemented | — | — | CMP-012 | Inspection |
+| CON-004 | Must | Verified | — | — | CMP-012 | Inspection |
+| CON-005 | Must | Verified | — | — | CMP-012 | Inspection |
+| CON-006 | Must | Verified | — | — | CMP-012 | Inspection |
 | CON-007 | Must | Verified | — | — | CMP-001 | Inspection |
 
 ### 5.2 Open issues (TBD)
 | TBD | Question | Assumption used | Affects | Owner |
 |---|---|---|---|---|
 | TBD-001 | Which licence? | Resolved rev 2: MIT | CON-006 | Owner |
-| TBD-002 | Final name and home? | [Public repository](https://github.com/LLRHook/linkylib), npm name `linkylib` still requires release-time confirmation | CON-005, all docs | Owner |
+| TBD-002 | Final name and home? | [Public repository](https://github.com/LLRHook/linkylib), [GitHub prerelease](https://github.com/LLRHook/linkylib/releases/tag/v0.2.0-rc.0), npm publication pending under `linkylib` | CON-005, all docs | Owner |
 | TBD-003 | Write our own Discord encoder or build on `discord-component-embed`? | Resolved rev 2: own encoder (ADR-003), `discord-component-embed` in tests only | FR-012 to FR-016, NFR-011 | Owner |
 | TBD-004 | Are the proposed numbers right (2 ms, 12 KB, 2 KB, 15 s, 10 minutes, 90 % branches, fetch limits)? | Values as written; re-measure after the pilot | NFR-001 to NFR-005, NFR-010, NFR-013 | Owner |
 | TBD-005 | Do Discord time codes (`<t:…:d>`) show in component embeds? | Unverified: use a plain-text date until the pilot has tested it | FR-007, FR-009, FR-012 | Builder |
