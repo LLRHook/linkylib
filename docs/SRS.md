@@ -194,7 +194,7 @@ The system shall build a description from the details of the content kind when t
 - Source: Proposed default (derived from the WhatsApp rule)
 - Verification: Test
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - UI: library API — output tags
 - Acceptance:
   - Given a match input without a description, when `preview()` runs, then `og:description` states the status plus the first two stats.
@@ -228,7 +228,7 @@ The system shall provide an `article` preset for written content.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - UI: library API — `kind: "article"`
 - Acceptance:
   - Given an author and a publish date, when `preview()` runs, then the card header names the author, the last line shows the date, and `og:type` is `article`.
@@ -242,7 +242,7 @@ The system shall provide a `product` preset for an item on sale.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - UI: library API — `kind: "product"`
 - Acceptance:
   - Given a price of 49.90 EUR and locale `en-IE`, when `preview()` runs, then the card and the description both show `€49.90`.
@@ -258,7 +258,7 @@ The system shall provide an `event` preset for something at a set time.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - UI: library API — `kind: "event"`
 - Acceptance:
   - Given a start time and an IANA time zone, when `preview()` runs, then the description shows the local date and time with the zone name.
@@ -273,7 +273,7 @@ The system shall provide a `video` preset for a page about one video.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - UI: library API — `kind: "video"`
 - Acceptance:
   - Given a direct mp4 file, when the card is built, then the video is the gallery item.
@@ -288,7 +288,7 @@ The system shall provide a `profile` preset for a person, team or account.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - UI: library API — `kind: "profile"`
 - Acceptance:
   - Given a handle and an avatar, when the card is built, then the header reads `**Name** @handle` beside the avatar.
@@ -413,7 +413,7 @@ The system shall choose `summary_large_image` for wide pictures, or `summary` fo
 - Source: Proposed default (TBD-012)
 - Verification: Test
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - UI: chat apps — standard preview
 - Acceptance:
   - Given an image with width ÷ height of 1.5 or more, when tags are written, then `twitter:card` is `summary_large_image`.
@@ -900,7 +900,7 @@ The commands shall follow API-005 plus API-006.
 - Source: Approved scope, 2026-12-27
 - Verification: Test
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - Traces: API-005, API-006, CMP-008
 
 #### IR-004 — Input schema
@@ -970,7 +970,7 @@ The library shall not claim to know which app the user picked in a browser share
 - Source: Approved scope, 2026-12-27
 - Verification: Inspection
 - Status: Proposed
-- Delivery: Implemented
+- Delivery: Verified
 - Traces: CMP-009
 
 #### CON-004 — No hosted service
@@ -1130,7 +1130,7 @@ The package shall load with `import` as well as with `require` on supported Node
 - Verification: Test
 - Measure: `publint` plus `@arethetypeswrong/cli` report 0 problems; both load tests pass
 - Status: Proposed
-- Delivery: Partial
+- Delivery: Verified
 - Traces: CMP-012
 
 #### 3.7.6 Privacy and compliance
@@ -1267,13 +1267,13 @@ Delivery describes the source tree. An implemented item still needs release veri
 | FR-002 | Must | Verified | ENT-001, ENT-006 | API-002 | CMP-001 | Test |
 | FR-003 | Must | Verified | ENT-007, ENT-010 | API-001 | CMP-001 | Test |
 | FR-004 | Should | Implemented | ENT-006, ENT-010 | API-002 | CMP-001 | Test |
-| FR-005 | Must | Implemented | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
+| FR-005 | Must | Verified | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
 | FR-006 | Must | Verified | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
-| FR-007 | Must | Implemented | ENT-001, ENT-003, ENT-005 | API-001 | CMP-002 | Test |
-| FR-008 | Must | Implemented | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
-| FR-009 | Must | Implemented | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
-| FR-010 | Must | Implemented | ENT-001, ENT-002, ENT-005 | API-001 | CMP-002 | Test |
-| FR-011 | Must | Implemented | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
+| FR-007 | Must | Verified | ENT-001, ENT-003, ENT-005 | API-001 | CMP-002 | Test |
+| FR-008 | Must | Verified | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
+| FR-009 | Must | Verified | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
+| FR-010 | Must | Verified | ENT-001, ENT-002, ENT-005 | API-001 | CMP-002 | Test |
+| FR-011 | Must | Verified | ENT-001, ENT-005 | API-001 | CMP-002 | Test |
 | FR-012 | Must | Verified | ENT-009 | API-001 | CMP-003 | Test |
 | FR-013 | Must | Verified | ENT-009, ENT-010 | API-001 | CMP-003 | Test |
 | FR-014 | Must | Verified | ENT-009, ENT-010 | API-001 | CMP-003 | Test |
@@ -1281,7 +1281,7 @@ Delivery describes the source tree. An implemented item still needs release veri
 | FR-016 | Should | Implemented | ENT-004, ENT-009 | API-001 | CMP-003 | Test |
 | FR-017 | Must | Verified | ENT-008 | API-001 | CMP-004 | Test |
 | FR-018 | Must | Verified | ENT-008, ENT-010 | API-001 | CMP-004 | Test |
-| FR-019 | Must | Implemented | ENT-002, ENT-008 | API-001 | CMP-004 | Test |
+| FR-019 | Must | Verified | ENT-002, ENT-008 | API-001 | CMP-004 | Test |
 | FR-020 | Must | Verified | ENT-008 | API-001 | CMP-004 | Test |
 | FR-021 | Should | Implemented | ENT-002, ENT-008 | API-001 | CMP-004 | Test |
 | FR-022 | Should | Implemented | ENT-006, ENT-009 | API-001 | CMP-003 | Test |
@@ -1321,18 +1321,18 @@ Delivery describes the source tree. An implemented item still needs release veri
 | NFR-012 | Must | Partial | — | — | CMP-006, CMP-012 | Inspection |
 | NFR-013 | Should | Verified | — | — | CMP-012 | Test |
 | NFR-014 | Must | Verified | — | — | CMP-001 | Test |
-| NFR-015 | Must | Partial | — | — | CMP-012 | Test |
+| NFR-015 | Must | Verified | — | — | CMP-012 | Test |
 | NFR-016 | Must | Verified | — | — | CMP-001, CMP-009 | Test |
 | NFR-017 | Must | Verified | — | — | CMP-006 | Test |
 | IR-001 | Must | Verified | ENT-009 | — | CMP-003 | Test |
 | IR-002 | Must | Verified | ENT-008 | — | CMP-004 | Test |
-| IR-003 | Must | Implemented | — | API-005, API-006 | CMP-008 | Test |
+| IR-003 | Must | Verified | — | API-005, API-006 | CMP-008 | Test |
 | IR-004 | Should | Implemented | ENT-001 | API-010 | CMP-001 | Test |
 | IR-005 | Should | Partial | — | API-007 | CMP-009 | Test |
 | IR-006 | Must | Verified | — | API-001 | CMP-011 | Test |
 | CON-001 | Must | Verified | — | — | CMP-005 | Inspection |
 | CON-002 | Must | Verified | — | — | CMP-001 | Test |
-| CON-003 | Must | Implemented | — | — | CMP-009 | Inspection |
+| CON-003 | Must | Verified | — | — | CMP-009 | Inspection |
 | CON-004 | Must | Verified | — | — | CMP-012 | Inspection |
 | CON-005 | Must | Verified | — | — | CMP-012 | Inspection |
 | CON-006 | Must | Verified | — | — | CMP-012 | Inspection |
@@ -1372,3 +1372,4 @@ Delivery describes the source tree. An implemented item still needs release veri
 |---|---|---|---|---|
 | 1 | 2026-12-27T02:27:49-05:00 | — | INIT | Initial SRS: FR-001–FR-044, NFR-001–NFR-017, IR-001–IR-006, CON-001–CON-007, TBD-001–TBD-014 |
 | 2 | 2026-12-27T02:58:59-05:00 | 1430193be1dc | REVISION | Delivery states for 0.1; TBD-001, TBD-003, TBD-009, TBD-014 resolved; NFR-012 measure reworded |
+| 3 | 2026-12-31 | - | REVISION | [Candidate evidence](RELEASE_CHECKS.md#local-100-rc0-verification) for presets, descriptions, image shape, CLI, share results and module loading |

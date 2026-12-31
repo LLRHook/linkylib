@@ -25,6 +25,19 @@ test('the package has no runtime dependencies', () => {
   expect(pkg).not.toHaveProperty('dependencies');
 });
 
+test('the Node package exports one PreviewError class across import and require (NFR-015)', async () => {
+  const esm = await exec(process.execPath, [
+    '--input-type=module',
+    '--eval',
+    `import { createRequire } from 'node:module';
+    import { PreviewError } from 'linkylib';
+    import assert from 'node:assert/strict';
+    const { preview } = createRequire(import.meta.url)('linkylib');
+    assert.throws(() => preview({ kind: 'generic', url: 'https://example.org/' }, { strict: true }), PreviewError);`,
+  ]);
+  expect(esm.stdout).toBe('');
+});
+
 test('every bundled package is listed with its licence', () => {
   const bundled = new Set<string>();
   for (const file of readdirSync(dist).filter((name) => name.endsWith('.js'))) {

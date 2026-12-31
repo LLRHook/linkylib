@@ -203,7 +203,7 @@ No stored data.
 ### ADR-001 — Code stack: one TypeScript package
 Status: Accepted
 Context: CON-007, NFR-014, NFR-015, IR-006. One maintainer.
-Decision: One npm package with several entry points, written as ES modules. Node 22.12 and newer can also `require` it. Built with tsdown, tested with Vitest, linted with Biome.
+Decision: One npm package with several entry points, written as ES modules. Node 22.12 and newer can also `require` it. The build creates CommonJS entry points in `dist/cjs` that load the same ESM implementation, with a CommonJS copy of the TypeScript declarations for Node16 resolution. The package uses tsdown for builds, Vitest for tests and Biome for linting.
 Alternatives: Scores over NFR fit ×2, maintainability ×2, reach, tests, familiarity (max 21). One TypeScript package, 20. Monorepo with one package per adapter, 16: smaller installs, but several versions to keep in step. Rust core compiled to WebAssembly with bindings, 12: reaches more languages, but is larger than NFR-002 allows and is slower to start on edge platforms.
 Consequences: Native packages for other languages are separate later work; the JSON Schema plus golden files are their test base.
 

@@ -2,7 +2,7 @@
 
 Describe a public page once. Generate Open Graph and Twitter tags, a Discord component embed and a list of problems to fix. The generator runs at build time or on your server without network access.
 
-**Release candidate 0.2.0-rc.1** builds on the GitHub prerelease below. The [original pilot](https://github.com/LLRHook/linkylib/tree/a33901cf4bf83129537abb36afbbdd3a47804696) covers matches. This candidate adds the page types, adapters and commands below. See the [demo](https://llrhook.github.io/linkylib/) and [release checklist](https://github.com/LLRHook/linkylib/blob/main/docs/RELEASE_CHECKS.md) for the remaining 1.0 criteria.
+**Release candidate 1.0.0-rc.0** adds CommonJS entry points and compiler mappings to the preview API in the GitHub prerelease below. The [original pilot](https://github.com/LLRHook/linkylib/tree/a33901cf4bf83129537abb36afbbdd3a47804696) covers matches. See the [demo](https://llrhook.github.io/linkylib/) and [release checklist](https://github.com/LLRHook/linkylib/blob/main/docs/RELEASE_CHECKS.md) for the remaining 1.0 criteria.
 
 ## Try a page
 
@@ -153,7 +153,7 @@ See the [mobile guide](https://github.com/LLRHook/linkylib/blob/main/docs/guides
 
 From a source checkout use the Node version in `.nvmrc`, run `npm ci` and `npm run build`, then start `npm run demo` to try all seven examples. In another terminal run `node dist/cli.js check http://localhost:4173/generic/ --strict`.
 
-Run `npm test -- --coverage`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run check:package` and `npm run check:budgets`. The package check builds a fresh archive and runs a separate TypeScript consumer against it. Use `npm pack` with scripts enabled to produce a local tarball. A raw source archive lacks built exports. `npm run rules:drift` checks wording on the source pages over the network.
+Run `npm test -- --coverage`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run check:package` and `npm run check:budgets`. The package check builds a fresh archive and runs separate ESM and CommonJS TypeScript consumers against it. Both entry points load the same code on Node 22.12 and newer. Use `npm pack` with scripts enabled to produce a local tarball. A raw source archive lacks built exports. `npm run rules:drift` checks wording on the source pages over the network.
 
 Run `npm run test:next` for the App Router export. Run `npm run test:browser` with Playwright Chromium installed for keyboard and automated accessibility checks. The static demos exercise all seven kinds.
 

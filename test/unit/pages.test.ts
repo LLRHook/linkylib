@@ -53,7 +53,9 @@ describe('article (FR-007)', () => {
     expect(tag(output, 'article:section')).toBe('Science');
   });
 
-  test('without details the description is the host name', () => {
+  test('without details the description uses the site name or host (FR-005)', () => {
+    const named = preview({ kind: 'article', title: 'Title', url }, { siteName: 'Harbor News' });
+    expect(tag(named, 'og:description')).toBe('Harbor News');
     expect(tag(run({ kind: 'article' }), 'og:description')).toBe('site.example');
   });
 });

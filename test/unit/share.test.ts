@@ -34,6 +34,15 @@ const refuse = (name: string) => async () => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('share', () => {
+  test('sharing returns only status and URL, even if a platform returns extra data (CON-003)', async () => {
+    browser();
+    vi.stubGlobal('navigator', { share: async () => ({ target: 'example' }) });
+    expect(await share({ url: 'https://example.org/' })).toEqual({
+      status: 'shared',
+      url: 'https://example.org/',
+    });
+  });
+
   test('importing touches no browser global', async () => {
     const touched = vi.fn();
     const trap = new Proxy({}, { get: touched, has: touched });
