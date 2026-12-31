@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.0 (unreleased)
+
+- Added CommonJS entry points and declarations while keeping the same runtime functions and error classes as ESM. The supported Node floor remains 22.12.
+- Mapped subpath declarations for legacy TypeScript resolution and removed the ESM-only restriction from the package checks.
+- Added tests for rule review notifications, cross-module errors and share responses.
+
 ## 0.2.0-rc.1
 
 - Added installation from the built GitHub prerelease and a ten-line example with an offline check. A regression test executes the example and checks the HTML it generates.

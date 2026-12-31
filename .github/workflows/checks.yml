@@ -62,5 +62,7 @@ jobs:
         working-directory: examples/sites
       - run: npm ci --ignore-scripts && npm test
         working-directory: examples/servers
-      - run: node node_modules/playwright/cli.js install --with-deps --only-shell chromium
+      - run: node node_modules/playwright/cli.js install --with-deps --only-shell chromium firefox webkit
       - run: npm run test:browser
+      - run: node test/browser.mjs firefox
+      - run: node test/browser.mjs webkit

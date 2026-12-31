@@ -28,23 +28,32 @@ try {
   ]) {
     assert(files.has(name), `Missing ${name}`);
   }
-  for (const entry of Object.values(pkg.exports)) {
-    for (const path of typeof entry === 'string' ? [entry] : Object.values(entry)) {
-      assert(files.has(path.slice(2)), `Missing export ${path}`);
-    }
+  function checkExports(entry) {
+    if (typeof entry === 'string') assert(files.has(entry.slice(2)), `Missing export ${entry}`);
+    else for (const value of Object.values(entry)) checkExports(value);
   }
+  checkExports(pkg.exports);
   execFileSync('tar', ['-xzf', join(folder, pack.filename), '-C', folder]);
   assert.match(readFileSync(join(cwd, pkg.bin.linkylib), 'utf8'), /^#!\/usr\/bin\/env node\n/);
   const version = execFileSync(process.execPath, [pkg.bin.linkylib, '--version'], { cwd, encoding: 'utf8' });
   assert.equal(version.trim(), pkg.version);
-  copyFileSync(new URL('../test/consumer.mts', import.meta.url), join(cwd, 'consumer.mts'));
+  for (const file of ['consumer.mts', 'consumer.cts']) {
+    copyFileSync(new URL(`../test/${file}`, import.meta.url), join(cwd, file));
+  }
   const compiler = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.meta.url));
   execFileSync(
     process.execPath,
-    [compiler, '--strict', '--noEmit', '--module', 'NodeNext', '--target', 'ES2023', 'consumer.mts'],
+    [compiler, '--strict', '--noEmit', '--module', 'Node16', '--target', 'ES2023', 'consumer.cts'],
     { cwd, stdio: 'inherit' },
   );
-  execFileSync(process.execPath, ['consumer.mts'], { cwd, stdio: 'inherit' });
+  execFileSync(
+    process.execPath,
+    [compiler, '--strict', '--module', 'NodeNext', '--target', 'ES2023', 'consumer.mts', 'consumer.cts'],
+    { cwd, stdio: 'inherit' },
+  );
+  for (const file of ['consumer.mjs', 'consumer.cjs']) {
+    execFileSync(process.execPath, [file], { cwd, stdio: 'inherit' });
+  }
   console.log(
     `${pack.id}: ${pack.entryCount} files, ${pack.size} bytes packed, ${pack.unpackedSize} unpacked`,
   );

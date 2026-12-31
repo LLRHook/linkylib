@@ -1,6 +1,6 @@
 {
   "name": "linkylib",
-  "version": "0.2.0-rc.1",
+  "version": "1.0.0-rc.0",
   "description": "Describe your content once, get correct link previews in Discord, WhatsApp, iMessage, Slack and more.",
   "keywords": [
     "open-graph",
@@ -23,29 +23,83 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      },
       "default": "./dist/index.js"
     },
     "./check": {
-      "types": "./dist/check.d.ts",
+      "import": {
+        "types": "./dist/check.d.ts",
+        "default": "./dist/check.js"
+      },
+      "require": {
+        "types": "./dist/cjs/check.d.ts",
+        "default": "./dist/cjs/check.js"
+      },
       "default": "./dist/check.js"
     },
     "./share": {
-      "types": "./dist/share.d.ts",
+      "import": {
+        "types": "./dist/share.d.ts",
+        "default": "./dist/share.js"
+      },
+      "require": {
+        "types": "./dist/cjs/share.d.ts",
+        "default": "./dist/cjs/share.js"
+      },
       "default": "./dist/share.js"
     },
     "./react": {
-      "types": "./dist/react.d.ts",
+      "import": {
+        "types": "./dist/react.d.ts",
+        "default": "./dist/react.js"
+      },
+      "require": {
+        "types": "./dist/cjs/react.d.ts",
+        "default": "./dist/cjs/react.js"
+      },
       "default": "./dist/react.js"
     },
     "./next": {
-      "types": "./dist/next.d.ts",
+      "import": {
+        "types": "./dist/next.d.ts",
+        "default": "./dist/next.js"
+      },
+      "require": {
+        "types": "./dist/cjs/next.d.ts",
+        "default": "./dist/cjs/next.js"
+      },
       "default": "./dist/next.js"
     },
     "./schema": "./preview.schema.json",
     "./package.json": "./package.json"
   },
   "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "check": [
+        "dist/check.d.ts"
+      ],
+      "share": [
+        "dist/share.d.ts"
+      ],
+      "react": [
+        "dist/react.d.ts"
+      ],
+      "next": [
+        "dist/next.d.ts"
+      ],
+      "schema": [
+        "preview.schema.json"
+      ]
+    }
+  },
   "bin": {
     "linkylib": "dist/cli.js"
   },
@@ -59,7 +113,7 @@
   },
   "scripts": {
     "prepack": "npm run build 1>&2",
-    "build": "tsdown && node scripts/licenses.mjs",
+    "build": "tsdown && node scripts/commonjs.mjs && node scripts/licenses.mjs",
     "lint": "biome lint --error-on-warnings .",
     "format": "biome check --write .",
     "format:check": "biome format .",
@@ -68,7 +122,7 @@
     "test:property": "vitest run --project property",
     "test:int": "npm run build && vitest run --project integration",
     "test": "npm run build && vitest run",
-    "check:package": "node scripts/check-package.mjs && publint --strict && attw --pack . --profile esm-only",
+    "check:package": "node scripts/check-package.mjs && publint --strict && attw --pack .",
     "check:budgets": "node scripts/budgets.mjs",
     "test:next": "node examples/next/check.mjs",
     "test:browser": "node test/browser.mjs",

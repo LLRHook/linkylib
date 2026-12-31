@@ -6,12 +6,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { AxeBuilder } from '@axe-core/playwright';
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import { examples } from '../demo/pages.ts';
 
 const base = 'https://demo.example/';
+const engine = process.argv[2] ?? 'chromium';
+assert(['chromium', 'firefox', 'webkit'].includes(engine), `Unknown browser ${engine}`);
+const browser = await { chromium, firefox, webkit }[engine].launch();
 const folder = mkdtempSync(join(tmpdir(), 'linkylib-browser-'));
-const browser = await chromium.launch();
 try {
   execFileSync(process.execPath, ['demo/build.mjs'], {
     env: { ...process.env, DEMO_BASE_URL: base, DEMO_OUTPUT_URL: `${pathToFileURL(folder).href}/` },
@@ -99,7 +101,7 @@ try {
   assert.equal(await status.count(), 0);
   assert.deepEqual(errors, []);
   console.log(
-    'Chromium',
+    engine,
     browser.version(),
     'keyboard, activation, accessible status, cancellation and cleanup passed.',
   );

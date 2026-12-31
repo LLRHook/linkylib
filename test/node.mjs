@@ -11,9 +11,12 @@ for (const [name, member] of [
   ['linkylib/react', 'LinkPreview'],
   ['linkylib/next', 'toNextMetadata'],
 ]) {
+  const cjs = require(name);
   const esm = await import(name);
   assert.equal(typeof esm[member], 'function');
-  assert.equal(require(name)[member], esm[member]);
+  assert.match(require.resolve(name).replaceAll('\\', '/'), /\/dist\/cjs\/[^/]+\.js$/);
+  assert.deepEqual(Object.keys(cjs).sort(), Object.keys(esm).sort());
+  for (const key of Object.keys(esm)) assert.equal(cjs[key], esm[key], `${name}.${key}`);
 }
 assert.equal(
   execFileSync(process.execPath, [pkg.bin.linkylib, '--version'], { encoding: 'utf8' }).trim(),
